@@ -252,6 +252,13 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
             ).fetchall()
             if (url := normalize_report_url(r["annual_report_url"])) is not None
         ]
+        pc_row = conn.execute(
+            "SELECT pros, cons FROM prosandcons WHERE company_id = ?",
+            (cid,),
+        ).fetchone()
+        stored_prosandcons = (
+            {"pros": pc_row["pros"], "cons": pc_row["cons"]} if pc_row else None
+        )
 
     # Auto-compute EBITDA (operating_profit + depreciation) & ROA (net_profit / total_assets * 100)
     bs_by_year = {r["year"]: r for r in bs}
@@ -355,7 +362,10 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
             "company_name": comp_d["company_name"],
             "company_logo": comp_d.get("company_logo"),
             "about": comp_d.get("about_company"),
-            "website": comp_d.get("website"),
+            "website": normalize_report_url(comp_d.get("website")),
+            "chart_link": normalize_report_url(comp_d.get("chart_link")),
+            "nse_profile": normalize_report_url(comp_d.get("nse_profile")),
+            "bse_profile": normalize_report_url(comp_d.get("bse_profile")),
             "sector": comp_d.get("broad_sector"),
             "sub_sector": comp_d.get("sub_sector"),
             "index_weight_pct": _num(comp_d.get("index_weight_pct")),
@@ -400,6 +410,7 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
             else None
         ),
         "documents": docs,
+        "stored_prosandcons": stored_prosandcons,
         "health_analysis": health_analysis,
         "quarterly_supported": False,
         "user_state": {"in_basket": in_basket, "is_saved": is_saved},

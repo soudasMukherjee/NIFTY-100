@@ -141,6 +141,21 @@ export const CompanyPage: React.FC = () => {
               <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                 {c.sector || 'Sector unavailable'} {c.sub_sector ? `• ${c.sub_sector}` : ''}
               </span>
+              {c.market_cap_category && (
+                <span className="text-xs px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+                  {c.market_cap_category}
+                </span>
+              )}
+              {c.index_weight_pct != null && (
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">
+                  Weight: {formatNum(c.index_weight_pct, '%')}
+                </span>
+              )}
+              {c.face_value != null && (
+                <span className="text-xs font-mono text-slate-400">
+                  FV: {formatINR(c.face_value)}
+                </span>
+              )}
               <span className="text-xs font-mono text-slate-400">
                 Latest FY: {c.latest_year ?? 'N/A'} • Data: {annualPl.length}Y Annual
               </span>
@@ -150,6 +165,29 @@ export const CompanyPage: React.FC = () => {
               Data Source: {data.data_source || 'NIFTY-100 Core ETL (nifty100.db)'} • Last Updated: {data.last_updated || q.as_of || '--'}
             </div>
             {c.about && <p className="text-xs text-slate-500 dark:text-slate-400 max-w-4xl line-clamp-2">{c.about}</p>}
+            {(c.website || c.nse_profile || c.bse_profile || c.chart_link) && (
+              <div className="flex items-center gap-2 flex-wrap pt-0.5 text-[11px]">
+                <span className="text-slate-400 font-semibold">Links:</span>
+                {[
+                  { label: 'Website', href: c.website },
+                  { label: 'NSE', href: c.nse_profile },
+                  { label: 'BSE', href: c.bse_profile },
+                  { label: 'Chart', href: c.chart_link },
+                ]
+                  .filter(l => typeof l.href === 'string' && /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(l.href.trim()))
+                  .map(l => (
+                    <a
+                      key={l.label}
+                      href={l.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-sky-600 dark:text-sky-400 hover:underline font-mono"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
+              </div>
+            )}
             {validReports.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
                 <span className="text-slate-400 font-semibold">Annual Reports:</span>
@@ -371,6 +409,7 @@ export const CompanyPage: React.FC = () => {
                       <th className="py-2 px-3 text-right">Other Liab.</th>
                       <th className="py-2 px-3 text-right">Total Liab.</th>
                       <th className="py-2 px-3 text-right">Fixed Assets</th>
+                      <th className="py-2 px-3 text-right">CWIP</th>
                       <th className="py-2 px-3 text-right">Investments</th>
                       <th className="py-2 px-3 text-right">Other Assets</th>
                       <th className="py-2 px-3 text-right">Total Assets</th>
@@ -386,6 +425,7 @@ export const CompanyPage: React.FC = () => {
                         <td className="py-2 px-3 text-right">{formatNum(r.other_liabilities)}</td>
                         <td className="py-2 px-3 text-right">{formatNum(r.total_liabilities)}</td>
                         <td className="py-2 px-3 text-right">{formatNum(r.fixed_assets)}</td>
+                        <td className="py-2 px-3 text-right">{formatNum(r.cwip)}</td>
                         <td className="py-2 px-3 text-right">{formatNum(r.investments)}</td>
                         <td className="py-2 px-3 text-right">{formatNum(r.other_asset)}</td>
                         <td className="py-2 px-3 text-right text-emerald-500 font-semibold">{formatNum(r.total_assets)}</td>
@@ -453,14 +493,44 @@ export const CompanyPage: React.FC = () => {
 
           {/* TAB 4: FINANCIAL RATIOS */}
           {tab === 'ratios' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
-                <h3 className="font-semibold text-emerald-500 uppercase font-mono">Profitability</h3>
+                <h3 className="font-semibold text-emerald-500 uppercase font-mono">Profitability & Quality</h3>
                 <div className="flex justify-between"><span>ROE</span><span className="font-mono">{formatNum(latestRatio.return_on_equity_pct, '%')}</span></div>
                 <div className="flex justify-between"><span>ROCE</span><span className="font-mono">{formatNum(c.roce_percentage, '%')}</span></div>
                 <div className="flex justify-between"><span>ROA (Computed)</span><span className="font-mono">{formatNum(s.roa_pct, '%')}</span></div>
                 <div className="flex justify-between"><span>Operating Margin</span><span className="font-mono">{formatNum(latestRatio.operating_profit_margin_pct, '%')}</span></div>
                 <div className="flex justify-between"><span>Net Profit Margin</span><span className="font-mono">{formatNum(latestRatio.net_profit_margin_pct, '%')}</span></div>
+                <div className="flex justify-between"><span>Composite Quality Score</span><span className="font-mono font-semibold text-emerald-400">{formatNum(latestRatio.composite_quality_score)}</span></div>
+              </div>
+
+              <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
+                <h3 className="font-semibold text-sky-400 uppercase font-mono">Cash Flow & Efficiency</h3>
+                <div className="flex justify-between"><span>Free Cash Flow</span><span className="font-mono">{formatCr(latestRatio.free_cash_flow_cr)}</span></div>
+                <div className="flex justify-between"><span>Cash From Operations</span><span className="font-mono">{formatCr(latestRatio.cash_from_operations_cr)}</span></div>
+                <div className="flex justify-between"><span>CapEx (Investing Proxy)</span><span className="font-mono">{formatCr(latestRatio.capex_cr)}</span></div>
+                <div className="flex justify-between"><span>FCF Conversion</span><span className="font-mono">{formatNum(latestRatio.fcf_conversion_rate_pct, '%')}</span></div>
+                <div className="flex justify-between"><span>Asset Turnover</span><span className="font-mono">{formatNum(latestRatio.asset_turnover, 'x')}</span></div>
+                <div className="flex justify-between"><span>Dividend Payout Ratio</span><span className="font-mono">{formatNum(latestRatio.dividend_payout_ratio_pct, '%')}</span></div>
+              </div>
+
+              <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
+                <h3 className="font-semibold text-indigo-400 uppercase font-mono">Growth & Per-Share</h3>
+                <div className="flex justify-between"><span>Book Value / Share (Computed)</span><span className="font-mono">{formatINR(latestRatio.book_value_per_share)}</span></div>
+                <div className="flex justify-between"><span>Book Value (Header)</span><span className="font-mono">{formatINR(c.book_value)}</span></div>
+                <div className="flex justify-between"><span>Revenue CAGR (3Y)</span><span className="font-mono">{formatNum(latestRatio.revenue_cagr_3yr, '%')}</span></div>
+                <div className="flex justify-between"><span>Revenue CAGR (5Y)</span><span className="font-mono">{formatNum(latestRatio.revenue_cagr_5yr, '%')}</span></div>
+                <div className="flex justify-between"><span>PAT CAGR (5Y)</span><span className="font-mono">{formatNum(latestRatio.pat_cagr_5yr, '%')}</span></div>
+                <div className="flex justify-between"><span>EPS CAGR (5Y)</span><span className="font-mono">{formatNum(latestRatio.eps_cagr_5yr, '%')}</span></div>
+                <div className="flex justify-between"><span>FCF CAGR (5Y)</span><span className="font-mono">{formatNum(latestRatio.fcf_cagr_5yr, '%')}</span></div>
+              </div>
+
+              <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
+                <h3 className="font-semibold text-cyan-500 uppercase font-mono">Leverage</h3>
+                <div className="flex justify-between"><span>Debt-to-Equity</span><span className="font-mono">{formatNum(latestRatio.debt_to_equity)}</span></div>
+                <div className="flex justify-between"><span>D/E YoY Change</span><span className="font-mono">{formatNum(latestRatio.de_yoy_change_pct, '%')}</span></div>
+                <div className="flex justify-between"><span>Interest Coverage</span><span className="font-mono">{formatNum(latestRatio.interest_coverage, 'x')}</span></div>
+                <div className="flex justify-between"><span>Total Debt</span><span className="font-mono">{formatCr(latestRatio.total_debt_cr)}</span></div>
               </div>
 
               <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
@@ -473,18 +543,13 @@ export const CompanyPage: React.FC = () => {
               </div>
 
               <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
-                <h3 className="font-semibold text-cyan-500 uppercase font-mono">Leverage</h3>
-                <div className="flex justify-between"><span>Debt-to-Equity</span><span className="font-mono">{formatNum(latestRatio.debt_to_equity)}</span></div>
-                <div className="flex justify-between"><span>Interest Coverage</span><span className="font-mono">{formatNum(latestRatio.interest_coverage, 'x')}</span></div>
-                <div className="flex justify-between"><span>Total Debt</span><span className="font-mono">{formatCr(latestRatio.total_debt_cr)}</span></div>
-              </div>
-
-              <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
                 <h3 className="font-semibold text-purple-400 uppercase font-mono">
                   Valuation <span className="text-[10px] font-normal text-amber-400">(sample data)</span>
                 </h3>
                 <div className="flex justify-between"><span>P/E Ratio</span><span className="font-mono">{formatNum(latestMcap.pe_ratio, 'x')}</span></div>
                 <div className="flex justify-between"><span>P/B Ratio</span><span className="font-mono">{formatNum(latestMcap.pb_ratio, 'x')}</span></div>
+                <div className="flex justify-between"><span>EV / EBITDA</span><span className="font-mono">{formatNum(latestMcap.ev_ebitda, 'x')}</span></div>
+                <div className="flex justify-between"><span>Enterprise Value</span><span className="font-mono">{formatCr(latestMcap.enterprise_value_crore)}</span></div>
                 <div className="flex justify-between"><span>EPS</span><span className="font-mono">{formatINR(s.eps)}</span></div>
                 <div className="flex justify-between"><span>Dividend Yield</span><span className="font-mono">{formatNum(latestMcap.dividend_yield_pct, '%')}</span></div>
               </div>
@@ -582,6 +647,23 @@ export const CompanyPage: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {data.stored_prosandcons && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div className="font-semibold text-emerald-500">Stored Pros (Dataset Notes)</div>
+                    <p className="text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                      {data.stored_prosandcons.pros || 'Not available'}
+                    </p>
+                  </div>
+                  <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <div className="font-semibold text-rose-500">Stored Cons (Dataset Notes)</div>
+                    <p className="text-slate-600 dark:text-slate-400 whitespace-pre-line">
+                      {data.stored_prosandcons.cons || 'Not available'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <div className="font-semibold text-slate-900 dark:text-white">Formulas & Assumptions</div>
