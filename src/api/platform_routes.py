@@ -30,6 +30,7 @@ from src.api.user_data import (
     save_screen,
     save_stock,
 )
+from src.etl.normaliser import normalize_report_url
 from src.nlp.pros_cons_generator import evaluate_company, load_company_data
 
 router = APIRouter(prefix="/api", tags=["platform"])
@@ -230,11 +231,12 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
             ).fetchall()
         ]
         docs = [
-            dict(r)
+            {"year": r["year"], "annual_report_url": url}
             for r in conn.execute(
                 "SELECT year, annual_report_url FROM documents WHERE company_id = ? ORDER BY year DESC",
                 (cid,),
             ).fetchall()
+            if (url := normalize_report_url(r["annual_report_url"])) is not None
         ]
 
     # Auto-compute EBITDA (operating_profit + depreciation) & ROA (net_profit / total_assets * 100)

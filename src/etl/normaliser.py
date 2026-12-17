@@ -11,6 +11,7 @@ Observed raw formats in the source workbooks (from actual data, not guessed):
 from __future__ import annotations
 import math
 import re
+from urllib.parse import urlparse
 
 # Month-name and abbreviated formats we've actually seen in the data
 _MONTH_YEAR_RE = re.compile(r"^([A-Za-z]{3,9})[\s\-]?(\d{2,4})$")
@@ -210,3 +211,21 @@ def normalize_index_weights(weights: list) -> list[float | None]:
         round((w / total) * 100.0, 4) if (w is not None and w > 0) else w
         for w in cleaned
     ]
+
+
+def normalize_report_url(raw_url) -> str | None:
+    """Convert 'Null', placeholder text, NaN, or broken report URLs to None.
+
+    Only retains well-formed http/https URLs with a valid hostname.
+    """
+    if raw_url is None:
+        return None
+    if isinstance(raw_url, float) and (math.isnan(raw_url) or math.isinf(raw_url)):
+        return None
+    s = str(raw_url).strip()
+    if not s or s.lower() in {"null", "none", "nan", "n/a", "na", "-", "untitled"}:
+        return None
+    parsed = urlparse(s)
+    if parsed.scheme.lower() not in {"http", "https"} or "." not in parsed.netloc:
+        return None
+    return s

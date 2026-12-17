@@ -34,6 +34,7 @@ from normaliser import (
     is_balance_sheet_scale_valid,
     normalize_header_percentage,
     normalize_index_weights,
+    normalize_report_url,
     NormalisationError,
 )
 
@@ -298,7 +299,7 @@ def load_documents(conn, valid_company_ids: set[str]) -> LoadResult:
             res.rejection_reasons.append(f"id={r.get('id')}: bad year {r.get('Year')!r}")
             continue
 
-        rows.append((int(r["id"]), cid, year, r.get("Annual_Report")))
+        rows.append((int(r["id"]), cid, year, normalize_report_url(r.get("Annual_Report"))))
 
     conn.executemany(
         "INSERT OR REPLACE INTO documents (id, company_id, year, annual_report_url) VALUES (?,?,?,?)",

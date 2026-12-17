@@ -42,6 +42,7 @@ from src.api.auth import (
 from src.api.market_service import DB_PATH, LiveMarketService, get_market_status
 from src.api.platform_routes import bind_market_service, router as platform_router
 from src.api.user_data import init_user_data_tables
+from src.etl.normaliser import normalize_report_url
 from src.nlp.pros_cons_generator import evaluate_company, load_company_data
 from src.screener.engine import ScreenerEngine, ScreenerRequest
 
@@ -716,11 +717,12 @@ async def api_reports(ticker: str) -> dict[str, Any]:
     with sqlite3.connect(str(DB_PATH)) as conn:
         conn.row_factory = sqlite3.Row
         docs = [
-            dict(r)
+            {"year": r["year"], "annual_report_url": url}
             for r in conn.execute(
                 "SELECT year, annual_report_url FROM documents WHERE company_id = ? ORDER BY year DESC",
                 (cid,),
             ).fetchall()
+            if (url := normalize_report_url(r["annual_report_url"])) is not None
         ]
     output_dir = ROOT / "output"
     artifacts = []

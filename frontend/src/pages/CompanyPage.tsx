@@ -77,6 +77,10 @@ export const CompanyPage: React.FC = () => {
   const latestRatio = ratios[ratios.length - 1] || {};
   const latestMcap = mcapHist[mcapHist.length - 1] || {};
   const health = data.health_analysis || {};
+  const validReports = (data.documents || []).filter((d: any) => {
+    const u = typeof d?.annual_report_url === 'string' ? d.annual_report_url.trim() : '';
+    return /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(u);
+  });
 
   const inBasket = basket.some(b => b.company_id === c.company_id);
   const isSaved = saved.some(sv => sv.company_id === c.company_id);
@@ -143,6 +147,22 @@ export const CompanyPage: React.FC = () => {
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{c.company_name}</h1>
             {c.about && <p className="text-xs text-slate-500 dark:text-slate-400 max-w-4xl line-clamp-2">{c.about}</p>}
+            {validReports.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
+                <span className="text-slate-400 font-semibold">Annual Reports:</span>
+                {validReports.slice(0, 6).map((d: any) => (
+                  <a
+                    key={d.year}
+                    href={d.annual_report_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 hover:underline font-mono"
+                  >
+                    FY{d.year}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
