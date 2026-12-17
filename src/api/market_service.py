@@ -199,6 +199,8 @@ class LiveMarketService:
                     "volume": int(row["volume"] or 0),
                     "as_of": row["date"],
                     "source": "db",
+                    "is_sample_data": True,
+                    "data_label": "sample data",
                 }
         return result
 
@@ -245,6 +247,8 @@ class LiveMarketService:
                     "open": round(float(latest["Open"]), 2),
                     "as_of": as_of,
                     "source": "live",
+                    "is_sample_data": False,
+                    "data_label": "live",
                 }
             except Exception:
                 continue

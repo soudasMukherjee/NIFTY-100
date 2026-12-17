@@ -351,6 +351,8 @@ async def api_list_companies() -> dict[str, Any]:
             "volume": quote.get("volume"),
             "as_of": quote.get("as_of"),
             "price_source": quote.get("source", "db"),
+            "price_is_sample": bool(quote.get("is_sample_data", quote.get("source", "db") == "db")),
+            "price_label": quote.get("data_label", "sample data" if quote.get("source", "db") == "db" else "live"),
             "market_cap_crore": _clean_num(d["market_cap_crore"]),
             "pe_ratio": _clean_num(d["pe_ratio"]),
             "pb_ratio": _clean_num(d["pb_ratio"]),

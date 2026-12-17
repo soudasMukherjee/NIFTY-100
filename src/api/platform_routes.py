@@ -440,6 +440,8 @@ async def api_compare(tickers: str = Query(..., description="Comma-separated tic
                 "sector": comp["broad_sector"],
                 "price": quotes.get(cid, {}).get("price"),
                 "change_pct": quotes.get(cid, {}).get("change_pct"),
+                "price_source": quotes.get(cid, {}).get("source", "db"),
+                "price_is_sample": bool(quotes.get(cid, {}).get("is_sample_data", quotes.get(cid, {}).get("source", "db") == "db")),
                 "year": pl_d.get("year"),
                 "revenue": _num(pl_d.get("sales")),
                 "net_profit": _num(pl_d.get("net_profit")),

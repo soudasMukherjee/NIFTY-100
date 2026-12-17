@@ -245,7 +245,9 @@ export const LiveMarketPage: React.FC = () => {
                     <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">
                       {c.sector}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400 uppercase">{c.price_source || 'db'}</span>
+                    <span className="text-[11px] font-mono text-slate-400 uppercase">
+                      {c.price_source === 'live' ? 'live' : 'sample data'}
+                    </span>
                   </div>
                   <div className="text-sm text-slate-500 dark:text-slate-400 truncate mt-0.5">{c.company_name}</div>
                 </div>

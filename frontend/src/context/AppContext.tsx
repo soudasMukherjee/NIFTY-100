@@ -119,6 +119,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     volume: q.volume,
                     as_of: q.as_of,
                     price_source: q.source,
+                    price_is_sample: Boolean(q.is_sample_data ?? q.source !== 'live'),
+                    price_label: q.data_label ?? (q.source === 'live' ? 'live' : 'sample data'),
                   }
                 : c;
             })

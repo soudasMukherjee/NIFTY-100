@@ -295,7 +295,7 @@ export const DashboardPage: React.FC = () => {
                 <th className="py-2.5 px-4">Company</th>
                 <th className="py-2.5 px-3">Ticker</th>
                 <th className="py-2.5 px-3">Sector</th>
-                <th className="py-2.5 px-3 text-right">Price</th>
+                <th className="py-2.5 px-3 text-right">Price (DB = sample data)</th>
                 <th className="py-2.5 px-3 text-right">OPM %</th>
                 <th className="py-2.5 px-3 text-right">ROE %</th>
                 <th className="py-2.5 px-4 text-right">Quality</th>

@@ -33,6 +33,8 @@ export interface CompanySummary {
   volume?: number | null;
   as_of?: string | null;
   price_source?: 'live' | 'db';
+  price_is_sample?: boolean;
+  price_label?: string;
   market_cap_crore?: number | null;
   pe_ratio?: number | null;
   pb_ratio?: number | null;

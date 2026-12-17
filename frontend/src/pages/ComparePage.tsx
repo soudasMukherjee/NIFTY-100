@@ -39,7 +39,7 @@ export const ComparePage: React.FC = () => {
 
   const rows: { label: string; fn: (c: any) => string }[] = [
     { label: 'Sector', fn: c => c.sector || 'Data unavailable' },
-    { label: 'Latest Price', fn: c => formatINR(c.price) },
+    { label: 'Latest Price', fn: c => c.price != null ? `${formatINR(c.price)}${c.price_source !== 'live' ? ' (sample data)' : ''}` : 'Data unavailable' },
     { label: 'Latest FY', fn: c => (c.year ? String(c.year) : 'Data unavailable') },
     { label: 'Revenue', fn: c => formatCr(c.revenue) },
     { label: 'EBITDA (Computed)', fn: c => formatCr(c.ebitda) },

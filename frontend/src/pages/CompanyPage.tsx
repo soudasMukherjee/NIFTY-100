@@ -150,8 +150,13 @@ export const CompanyPage: React.FC = () => {
               <div className="text-xl font-bold font-mono tabular-nums">{q.price != null ? formatINR(q.price) : 'Price unavailable'}</div>
               {q.change_pct != null && (
                 <div className={`text-xs font-mono tabular-nums ${q.change_pct >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                  {q.change_pct >= 0 ? '+' : ''}{q.change_pct.toFixed(2)}% ({q.source === 'live' ? 'Live' : `As of ${q.as_of}`})
+                  {q.change_pct >= 0 ? '+' : ''}{q.change_pct.toFixed(2)}% ({q.source === 'live' ? 'Live' : `sample data • As of ${q.as_of}`})
                 </div>
+              )}
+              {q.source !== 'live' && (
+                <span className="inline-block mt-0.5 text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  sample data (stock_prices.xlsx)
+                </span>
               )}
             </div>
 
