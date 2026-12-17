@@ -16,6 +16,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from src.etl.normaliser import is_balance_sheet_scale_valid
+
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "nifty100.db"
 OUTPUT_DIR = ROOT / "output"
@@ -254,6 +256,34 @@ def run_all_rules() -> list[DQFailure]:
         failures.append(DQFailure("DQ-16", "CRITICAL", "sectors",
                                    "Company missing sector classification",
                                    cid, None, "no matching row in sectors"))
+
+    # ---------------------------------------------------------------
+    # DQ-17  Balance sheet scale / entity sanity against P&L & face_value
+    # ---------------------------------------------------------------
+    rows = conn.execute("""
+        SELECT bs.company_id, bs.year, bs.equity_capital, bs.total_assets,
+               pl.sales, pl.net_profit, pl.eps, c.face_value
+        FROM balancesheet bs
+        JOIN companies c ON c.company_id = bs.company_id
+        JOIN profitandloss pl
+          ON pl.company_id = bs.company_id
+         AND pl.year = bs.year
+         AND pl.period_type = 'ANNUAL'
+        WHERE bs.period_type = 'ANNUAL'
+    """).fetchall()
+    for cid, yr, eq_cap, ta, sales, np_, eps, fv in rows:
+        ok, reason = is_balance_sheet_scale_valid(
+            equity_capital=eq_cap,
+            total_assets=ta,
+            sales=sales,
+            net_profit=np_,
+            eps=eps,
+            face_value=fv,
+        )
+        if not ok and reason:
+            failures.append(DQFailure("DQ-17", "CRITICAL", "balancesheet",
+                                       "Balance sheet scale/entity mismatch with P&L",
+                                       cid, yr, reason))
 
     conn.close()
     return failures

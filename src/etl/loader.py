@@ -31,6 +31,7 @@ from normaliser import (
     normalize_year,
     normalize_ticker,
     parse_horizon_metric,
+    is_balance_sheet_scale_valid,
     NormalisationError,
 )
 
@@ -123,10 +124,52 @@ _FILE_MAP = {
 }
 
 
+def _find_invalid_bs_companies(conn: sqlite3.Connection, bs_df: pd.DataFrame) -> dict[str, str]:
+    """Identify companies whose Mar 2024 / latest balance sheet fails scale validation."""
+    comp_fv = {
+        r[0]: r[1]
+        for r in conn.execute("SELECT company_id, face_value FROM companies").fetchall()
+    }
+    pl_latest: dict[str, tuple[float | None, float | None, float | None]] = {}
+    for cid, yr, sales, np_, eps in conn.execute(
+        """SELECT company_id, year, sales, net_profit, eps
+           FROM profitandloss WHERE period_type = 'ANNUAL'
+           ORDER BY company_id, year ASC"""
+    ).fetchall():
+        pl_latest[cid] = (sales, np_, eps)
+
+    invalid: dict[str, str] = {}
+    bs_copy = bs_df.copy()
+    for _, r in bs_copy.iterrows():
+        try:
+            cid = normalize_ticker(r["company_id"])
+            yr, ptype = normalize_year(r["year"])
+        except NormalisationError:
+            continue
+        if ptype != "ANNUAL" or cid in invalid or cid not in pl_latest:
+            continue
+        if yr != 2024:
+            continue
+        sales, np_, eps = pl_latest[cid]
+        ok, reason = is_balance_sheet_scale_valid(
+            equity_capital=r.get("equity_capital"),
+            total_assets=r.get("total_assets"),
+            sales=sales,
+            net_profit=np_,
+            eps=eps,
+            face_value=comp_fv.get(cid),
+        )
+        if not ok and reason:
+            invalid[cid] = reason
+    return invalid
+
+
 def load_statement_table(conn, table: str, valid_company_ids: set[str]) -> LoadResult:
     fname = _FILE_MAP[table]
     df = pd.read_excel(CORE_DIR / fname, header=1)
     res = LoadResult(table, fname, rows_in_source=len(df))
+
+    invalid_bs_companies = _find_invalid_bs_companies(conn, df) if table == "balancesheet" else {}
 
     value_cols = _STATEMENT_COLS[table]
     has_period_type = table != "cashflow"
@@ -143,6 +186,11 @@ def load_statement_table(conn, table: str, valid_company_ids: set[str]) -> LoadR
         if cid not in valid_company_ids:
             res.rows_rejected += 1
             res.rejection_reasons.append(f"id={r.get('id')}: FK violation, company_id={cid} not in companies")
+            continue
+
+        if cid in invalid_bs_companies:
+            res.rows_rejected += 1
+            res.rejection_reasons.append(f"id={r.get('id')}: {cid} BS scale mismatch: {invalid_bs_companies[cid]}")
             continue
 
         try:

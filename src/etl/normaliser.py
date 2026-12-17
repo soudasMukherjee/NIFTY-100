@@ -9,6 +9,7 @@ Observed raw formats in the source workbooks (from actual data, not guessed):
 """
 
 from __future__ import annotations
+import math
 import re
 
 # Month-name and abbreviated formats we've actually seen in the data
@@ -120,3 +121,64 @@ def parse_horizon_metric(raw_text):
     horizon = int(horizon_m.group(1)) if horizon_m else None
     pct = float(pct_m.group(1)) if pct_m else None
     return horizon, pct
+
+
+def _finite_float(v) -> float | None:
+    if v is None:
+        return None
+    try:
+        f = float(v)
+        return None if (math.isnan(f) or math.isinf(f)) else f
+    except (TypeError, ValueError):
+        return None
+
+
+def is_balance_sheet_scale_valid(
+    *,
+    equity_capital: float | None,
+    total_assets: float | None,
+    sales: float | None,
+    net_profit: float | None,
+    eps: float | None,
+    face_value: float | None,
+) -> tuple[bool, str | None]:
+    """Check whether a balance sheet row's scale matches the company's P&L and share capital.
+
+    Catches wrong-entity scrapes or wrong-unit rows (e.g. BEL, HAL, LT, INDIGO, PNB)
+    where total_assets is <15% of sales or equity_capital diverges >4x from implied
+    (net_profit / eps) * face_value.
+    """
+    eq_cap_f = _finite_float(equity_capital)
+    ta_f = _finite_float(total_assets)
+    sales_f = _finite_float(sales)
+    np_f = _finite_float(net_profit)
+    eps_f = _finite_float(eps)
+    fv_f = _finite_float(face_value)
+
+    if sales_f is not None and ta_f is not None and sales_f > 0:
+        if ta_f / sales_f < 0.15:
+            return False, (
+                f"total_assets={ta_f} is <15% of sales={sales_f} "
+                "(likely wrong-entity or unit mismatch)"
+            )
+
+    if (
+        eq_cap_f is not None
+        and eq_cap_f > 0
+        and np_f is not None
+        and eps_f is not None
+        and eps_f != 0
+        and fv_f is not None
+        and fv_f > 0
+    ):
+        shares_cr = np_f / eps_f
+        if shares_cr > 0:
+            expected_eq_cap = shares_cr * fv_f
+            ratio = max(expected_eq_cap / eq_cap_f, eq_cap_f / expected_eq_cap)
+            if ratio > 4.0:
+                return False, (
+                    f"equity_capital={eq_cap_f} vs implied={expected_eq_cap:.1f} "
+                    f"({ratio:.1f}x mismatch — likely wrong-entity or unit mismatch)"
+                )
+
+    return True, None
