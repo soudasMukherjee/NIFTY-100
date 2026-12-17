@@ -16,7 +16,10 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.etl.normaliser import is_balance_sheet_scale_valid
+from src.etl.normaliser import (
+    is_balance_sheet_scale_valid,
+    is_operating_profit_reconciled,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "nifty100.db"
@@ -337,6 +340,29 @@ def run_all_rules() -> list[DQFailure]:
         failures.append(DQFailure("DQ-20", "WARNING", "sectors",
                                    "Sector index_weight_pct sum deviates from 100%",
                                    None, None, f"sum={float(row[0]):.2f}%"))
+
+    # ---------------------------------------------------------------
+    # DQ-21  P&L operating profit identity (handles Financials separately)
+    # ---------------------------------------------------------------
+    rows = conn.execute("""
+        SELECT pl.company_id, pl.year, pl.sales, pl.expenses, pl.operating_profit,
+               pl.interest, s.broad_sector
+        FROM profitandloss pl
+        LEFT JOIN sectors s ON s.company_id = pl.company_id
+        WHERE pl.sales IS NOT NULL AND pl.expenses IS NOT NULL AND pl.operating_profit IS NOT NULL
+    """).fetchall()
+    for cid, yr, sales, exp, op, intr, bsec in rows:
+        is_fin = bsec == "Financials"
+        if not is_operating_profit_reconciled(
+            sales=sales,
+            expenses=exp,
+            operating_profit=op,
+            interest=intr,
+            is_financial=is_fin,
+        ):
+            failures.append(DQFailure("DQ-21", "WARNING", "profitandloss",
+                                       "P&L sales - expenses (!= operating_profit) identity mismatch",
+                                       cid, yr, f"sales={sales}, expenses={exp}, interest={intr}, op={op}"))
 
     conn.close()
     return failures

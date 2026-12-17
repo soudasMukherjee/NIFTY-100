@@ -32,6 +32,8 @@ from normaliser import (
     normalize_ticker,
     parse_horizon_metric,
     is_balance_sheet_scale_valid,
+    is_shifted_profitandloss_row,
+    unshift_profitandloss_values,
     normalize_header_percentage,
     normalize_index_weights,
     normalize_report_url,
@@ -178,6 +180,15 @@ def load_statement_table(conn, table: str, valid_company_ids: set[str]) -> LoadR
     res = LoadResult(table, fname, rows_in_source=len(df))
 
     invalid_bs_companies = _find_invalid_bs_companies(conn, df) if table == "balancesheet" else {}
+    shifted_pl_companies: set[str] = set()
+    if table == "profitandloss":
+        for _, r in df.iterrows():
+            try:
+                cid_cand = normalize_ticker(r["company_id"])
+            except NormalisationError:
+                continue
+            if is_shifted_profitandloss_row(r):
+                shifted_pl_companies.add(cid_cand)
 
     value_cols = _STATEMENT_COLS[table]
     has_period_type = table != "cashflow"
@@ -208,7 +219,11 @@ def load_statement_table(conn, table: str, valid_company_ids: set[str]) -> LoadR
             res.rejection_reasons.append(f"id={r.get('id')}: bad year {r['year']!r}: {e}")
             continue
 
-        values = tuple(r.get(c) for c in value_cols)
+        if table == "profitandloss" and (cid in shifted_pl_companies or is_shifted_profitandloss_row(r)):
+            unshifted = unshift_profitandloss_values(r)
+            values = tuple(unshifted.get(c, r.get(c)) for c in value_cols)
+        else:
+            values = tuple(r.get(c) for c in value_cols)
         if has_period_type:
             rows.append((int(r["id"]), cid, str(r["year"]), year, period_type, *values))
         else:

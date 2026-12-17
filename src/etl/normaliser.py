@@ -241,3 +241,66 @@ def sanitize_ohlc_open(open_price, *, high_price, low_price) -> float | None:
     if h is not None and l is not None and not (l <= o <= h):
         return None
     return o
+
+
+def is_operating_profit_reconciled(
+    *,
+    sales,
+    expenses,
+    operating_profit,
+    interest,
+    is_financial: bool = False,
+) -> bool:
+    """Validate operating profit accounting identity for Financials and non-Financials."""
+    s = _finite_float(sales)
+    e = _finite_float(expenses)
+    op = _finite_float(operating_profit)
+    intr = _finite_float(interest) or 0.0
+    if s is None or e is None or op is None:
+        return True
+    tol = max(5.0, 0.01 * abs(s))
+    if abs((s - e) - op) <= tol:
+        return True
+    if is_financial and abs((s - e - intr) - op) <= tol:
+        return True
+    return False
+
+
+def is_shifted_profitandloss_row(row) -> bool:
+    """Detect whether [expenses, operating_profit, opm_percentage, other_income, interest]
+    are rotated right by one slot in a Screener-scraped P&L row.
+    """
+    s = _finite_float(row.get("sales"))
+    e = _finite_float(row.get("expenses"))
+    op = _finite_float(row.get("operating_profit"))
+    opm = _finite_float(row.get("opm_percentage"))
+    oi = _finite_float(row.get("other_income"))
+    intr = _finite_float(row.get("interest"))
+    if s is None or e is None or op is None or opm is None:
+        return False
+
+    tol = max(5.0, 0.01 * abs(s))
+    if abs((s - e) - op) <= tol or abs((s - e - (intr or 0.0)) - op) <= tol:
+        return False
+
+    # Candidate real values when rotated:
+    # real_interest=e, real_expenses=op, real_operating_profit=opm, real_opm_pct=oi
+    sh_std = abs((s - op) - opm) <= tol
+    sh_fin = abs((s - op - e) - opm) <= tol
+    if not (sh_std or sh_fin):
+        return False
+
+    if s > 0 and oi is not None and abs((opm / s) * 100.0 - oi) <= 3.0:
+        return True
+    return False
+
+
+def unshift_profitandloss_values(row) -> dict:
+    """Return un-rotated P&L column mapping for shifted P&L rows."""
+    return {
+        "expenses": row.get("operating_profit"),
+        "operating_profit": row.get("opm_percentage"),
+        "opm_percentage": row.get("other_income"),
+        "other_income": row.get("interest"),
+        "interest": row.get("expenses"),
+    }
