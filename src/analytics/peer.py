@@ -68,7 +68,10 @@ def _safe_float(x):
     if x is None:
         return None
     try:
-        return float(x)
+        v = float(x)
+        if math.isnan(v) or math.isinf(v):
+            return None
+        return v
     except (ValueError, TypeError):
         return None
 
@@ -130,12 +133,9 @@ def load_financial_ratios(db_path: Path = DB_PATH) -> pd.DataFrame:
     query = f"""
         SELECT {', '.join(fr_cols)}
         FROM financial_ratios
-        WHERE year = (
-            SELECT MAX(year) FROM financial_ratios fr2
-            WHERE fr2.company_id = financial_ratios.company_id
-        )
+        ORDER BY company_id, CAST(year AS INTEGER) DESC
     """
-    df = pd.read_sql_query(query, conn)
+    raw_df = pd.read_sql_query(query, conn)
 
     # Load ROCE from companies table
     roce_df = pd.read_sql_query(
@@ -144,11 +144,30 @@ def load_financial_ratios(db_path: Path = DB_PATH) -> pd.DataFrame:
     )
     conn.close()
 
+    # For each company, take the latest non-null value for each metric across years
+    # (sorted newest-first) so partial latest-year rows do not blank out earlier ratios/CAGRs.
+    resolved_rows: list[dict] = []
+    if not raw_df.empty:
+        for cid, grp in raw_df.groupby("company_id", sort=False):
+            rec: dict = {"company_id": cid, "year": int(grp["year"].iloc[0])}
+            for col in fr_metric_cols:
+                val = None
+                for candidate in grp[col].tolist():
+                    cleaned = _safe_float(candidate)
+                    if cleaned is not None:
+                        val = cleaned
+                        break
+                rec[col] = val
+            resolved_rows.append(rec)
+        df = pd.DataFrame(resolved_rows)
+    else:
+        df = raw_df
+
     # Merge ROCE into the ratios DataFrame
     roce_map = dict(
         zip(roce_df["company_id"], roce_df["roce_percentage"], strict=False)
     )
-    df["roce_pct"] = df["company_id"].map(roce_map)
+    df["roce_pct"] = df["company_id"].map(roce_map) if not df.empty else pd.Series(dtype=float)
 
     # Convert numeric columns
     all_metric_cols = [m[0] for m in METRICS]
@@ -292,8 +311,8 @@ def populate_peer_percentiles_table(
         year = year_map.get(cid)
 
         for col, label, higher_is_better in METRICS:
-            raw_val = row.get(f"{label} (raw)")
-            pctl_rank = row.get(f"{label} (pctl)")
+            raw_val = _safe_float(row.get(f"{label} (raw)"))
+            pctl_rank = _safe_float(row.get(f"{label} (pctl)"))
 
             conn.execute(insert_sql, (
                 cid,
@@ -301,7 +320,7 @@ def populate_peer_percentiles_table(
                 label,
                 raw_val,
                 pctl_rank,
-                year,
+                int(year) if year is not None else None,
             ))
             rows_inserted += 1
 
