@@ -388,7 +388,7 @@ class LiveMarketService:
         return [
             {
                 "date": r["date"],
-                "open": round(float(r["open_price"] or 0), 2),
+                "open": round(float(r["open_price"]), 2) if r["open_price"] is not None else None,
                 "high": round(float(r["high_price"] or 0), 2),
                 "low": round(float(r["low_price"] or 0), 2),
                 "close": round(float(r["close_price"] or 0), 2),

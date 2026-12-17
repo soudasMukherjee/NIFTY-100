@@ -35,6 +35,7 @@ from normaliser import (
     normalize_header_percentage,
     normalize_index_weights,
     normalize_report_url,
+    sanitize_ohlc_open,
     NormalisationError,
 )
 
@@ -359,6 +360,13 @@ def load_simple_supplementary(conn, table: str, fname: str, cols: list[str],
             res.rejection_reasons.append(f"id={r.get('id')}: FK violation, company_id={cid}")
             continue
         values = [r.get(c) for c in cols]
+        if table == "stock_prices" and "open_price" in cols and "high_price" in cols and "low_price" in cols:
+            o_idx = cols.index("open_price")
+            h_idx = cols.index("high_price")
+            l_idx = cols.index("low_price")
+            values[o_idx] = sanitize_ohlc_open(
+                values[o_idx], high_price=values[h_idx], low_price=values[l_idx]
+            )
         rows.append((int(r["id"]), cid, *values))
 
     if table == "sectors" and "index_weight_pct" in cols and rows:

@@ -229,3 +229,15 @@ def normalize_report_url(raw_url) -> str | None:
     if parsed.scheme.lower() not in {"http", "https"} or "." not in parsed.netloc:
         return None
     return s
+
+
+def sanitize_ohlc_open(open_price, *, high_price, low_price) -> float | None:
+    """Return open_price if within [low_price, high_price], else None (never fabricate prices)."""
+    o = _finite_float(open_price)
+    h = _finite_float(high_price)
+    l = _finite_float(low_price)
+    if o is None:
+        return None
+    if h is not None and l is not None and not (l <= o <= h):
+        return None
+    return o
