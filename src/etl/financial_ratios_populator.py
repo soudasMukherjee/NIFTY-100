@@ -138,7 +138,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
         bs_c = bs[(bs["company_id"] == cid)].copy()
         cf_c = cf[(cf["company_id"] == cid)].copy()
 
-        if pl_c.empty or bs_c.empty or cf_c.empty:
+        if pl_c.empty:
             continue
 
         df = pl_c.merge(bs_c, on=["company_id", "year"], how="left").merge(
@@ -232,14 +232,15 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
             # Computed ROCE uses EBIT as operating_profit.
             # Precomputed/stated ROCE comes from companies.roce_percentage.
             roce_computed = None
-            if roce_stated is not None:
-                if operating_profit is not None:
-                    roce_computed = return_on_capital_employed(
-                        ebit=float(operating_profit),
-                        equity_capital=float(equity_capital or 0),
-                        reserves=float(reserves or 0),
-                        borrowings=float(borrowings or 0),
-                    )
+            if roce_stated is not None and operating_profit is not None and (
+                equity_capital is not None or reserves is not None or borrowings is not None
+            ):
+                roce_computed = return_on_capital_employed(
+                    ebit=float(operating_profit),
+                    equity_capital=float(equity_capital or 0),
+                    reserves=float(reserves or 0),
+                    borrowings=float(borrowings or 0),
+                )
 
             if roce_stated is not None and roce_computed is not None:
                 diff_abs = abs(float(roce_computed) - float(roce_stated))
@@ -275,7 +276,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                     equity_capital=float(equity_capital or 0),
                     reserves=float(reserves or 0),
                 )
-                if net_profit is not None
+                if net_profit is not None and (equity_capital is not None or reserves is not None)
                 else None
             )
             npm_val = (
@@ -296,7 +297,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                     equity_capital=float(equity_capital or 0),
                     reserves=float(reserves or 0),
                 )
-                if borrowings is not None
+                if borrowings is not None and (equity_capital is not None or reserves is not None)
                 else None
             )
             icr_val = (
@@ -327,7 +328,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                     sales=float(sales or 0),
                     total_assets=float(total_assets or 0),
                 )
-                if sales is not None
+                if sales is not None and total_assets is not None
                 else None,
                 "free_cash_flow_cr": free_cash_flow_cr,
                 "fcf_conversion_rate_pct": fcf_conversion_rate_pct,

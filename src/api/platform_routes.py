@@ -370,6 +370,11 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
         "profit_and_loss": pl,
         "balance_sheet": bs,
         "cash_flow": cf,
+        "statements_available": {
+            "profit_and_loss": bool(pl),
+            "balance_sheet": bool(bs),
+            "cash_flow": bool(cf),
+        },
         "financial_ratios": ratios,
         "market_cap_history": mcap,
         "valuation_is_sample": True,

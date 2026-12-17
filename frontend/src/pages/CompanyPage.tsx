@@ -332,10 +332,16 @@ export const CompanyPage: React.FC = () => {
                 </table>
               </div>
             </>
+            )
           )}
 
           {/* TAB 2: BALANCE SHEET */}
           {tab === 'bs' && (
+            bs.length === 0 ? (
+              <div className="p-6 rounded border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                Balance sheet data is not available for {c.company_id} in the current dataset.
+              </div>
+            ) : (
             <>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -389,10 +395,16 @@ export const CompanyPage: React.FC = () => {
                 Note: Source balance sheet aggregates current assets/cash under "Other Assets" and current liabilities under "Other Liabilities".
               </p>
             </>
+            )
           )}
 
           {/* TAB 3: CASH FLOW */}
           {tab === 'cf' && (
+            cf.length === 0 ? (
+              <div className="p-6 rounded border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                Cash flow data is not available for {c.company_id} in the current dataset.
+              </div>
+            ) : (
             <>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -433,6 +445,7 @@ export const CompanyPage: React.FC = () => {
                 </table>
               </div>
             </>
+            )
           )}
 
           {/* TAB 4: FINANCIAL RATIOS */}
