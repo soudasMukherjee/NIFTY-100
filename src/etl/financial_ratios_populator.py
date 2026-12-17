@@ -401,14 +401,15 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
     conn2 = sqlite3.connect(db_path)
     if not out_df.empty:
         conn2.execute("PRAGMA foreign_keys = ON")
+        conn2.execute("DELETE FROM financial_ratios")
         cols_existing = {r[1] for r in conn2.execute("PRAGMA table_info(financial_ratios)")}
         cols = [c for c in out_df.columns if c in cols_existing and c not in ("company_id", "year")]
 
         for _, r in out_df.iterrows():
-            values = [r.get(c) for c in cols]
+            values = [None if pd.isna(r.get(c)) else r.get(c) for c in cols]
             placeholders = ",".join(["?"] * (len(cols) + 2))
             sql = f"""
-                INSERT OR REPLACE INTO financial_ratios (company_id, year, {','.join(cols)})
+                INSERT INTO financial_ratios (company_id, year, {','.join(cols)})
                 VALUES ({placeholders})
             """
             conn2.execute(sql, [r["company_id"], int(r["year"]), *values])
@@ -416,4 +417,37 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
 
     conn2.close()
     return db_path
+
+
+def audit_financial_ratios_coverage(db_path: Path = DB_PATH) -> dict:
+    """Reconcile financial_ratios rows against distinct ANNUAL profitandloss (company_id, year) pairs."""
+    conn = sqlite3.connect(str(db_path))
+    companies_count = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
+    fr_rows = conn.execute("SELECT COUNT(*) FROM financial_ratios").fetchone()[0]
+    stale_text_rows = conn.execute(
+        "SELECT COUNT(*) FROM financial_ratios WHERE typeof(year) = 'text'"
+    ).fetchone()[0]
+
+    pl_pairs = set(
+        conn.execute(
+            "SELECT DISTINCT company_id, year FROM profitandloss WHERE period_type = 'ANNUAL'"
+        ).fetchall()
+    )
+    fr_pairs = set(
+        conn.execute(
+            "SELECT DISTINCT company_id, year FROM financial_ratios WHERE typeof(year) = 'integer'"
+        ).fetchall()
+    )
+    conn.close()
+
+    missing_pairs = sorted(pl_pairs - fr_pairs)
+    total_pl = len(pl_pairs)
+    return {
+        "companies_count": companies_count,
+        "pl_annual_pairs": total_pl,
+        "financial_ratios_rows": fr_rows,
+        "missing_pairs": missing_pairs,
+        "stale_text_year_rows": stale_text_rows,
+        "coverage_pct": round((len(pl_pairs & fr_pairs) / total_pl) * 100.0, 2) if total_pl else 0.0,
+    }
 
