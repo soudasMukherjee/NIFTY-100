@@ -20,8 +20,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src/ ./src/
 COPY db/ ./db/
 COPY data/ ./data/
-COPY nifty100.db ./nifty100.db
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+
+RUN mkdir -p output && python src/etl/loader.py
 
 EXPOSE 8000
 
