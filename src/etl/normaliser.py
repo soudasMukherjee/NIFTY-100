@@ -198,3 +198,15 @@ def normalize_header_percentage(value, *, peer_pct=None) -> float | None:
     if 0 < abs(val) < 1.0 and (peer is None or abs(peer) >= 10.0):
         return round(val * 100.0, 4)
     return val
+
+
+def normalize_index_weights(weights: list) -> list[float | None]:
+    """Scale positive index weights proportionally so non-null weights sum to 100.0."""
+    cleaned = [_finite_float(w) for w in weights]
+    total = sum(w for w in cleaned if w is not None and w > 0)
+    if total <= 0:
+        return cleaned
+    return [
+        round((w / total) * 100.0, 4) if (w is not None and w > 0) else w
+        for w in cleaned
+    ]

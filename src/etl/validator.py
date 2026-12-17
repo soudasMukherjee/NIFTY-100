@@ -329,6 +329,15 @@ def run_all_rules() -> list[DQFailure]:
                                    "Header ROE/ROCE appears to be a decimal fraction rather than percent",
                                    cid, None, f"roce={roce}, roe={roe}"))
 
+    # ---------------------------------------------------------------
+    # DQ-20  Index weights in sectors should sum to ~100%
+    # ---------------------------------------------------------------
+    row = conn.execute("SELECT SUM(index_weight_pct) FROM sectors").fetchone()
+    if row and row[0] is not None and abs(float(row[0]) - 100.0) > 1.0:
+        failures.append(DQFailure("DQ-20", "WARNING", "sectors",
+                                   "Sector index_weight_pct sum deviates from 100%",
+                                   None, None, f"sum={float(row[0]):.2f}%"))
+
     conn.close()
     return failures
 

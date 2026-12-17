@@ -33,6 +33,7 @@ from normaliser import (
     parse_horizon_metric,
     is_balance_sheet_scale_valid,
     normalize_header_percentage,
+    normalize_index_weights,
     NormalisationError,
 )
 
@@ -358,6 +359,14 @@ def load_simple_supplementary(conn, table: str, fname: str, cols: list[str],
             continue
         values = [r.get(c) for c in cols]
         rows.append((int(r["id"]), cid, *values))
+
+    if table == "sectors" and "index_weight_pct" in cols and rows:
+        w_idx = 2 + cols.index("index_weight_pct")
+        norm_weights = normalize_index_weights([row[w_idx] for row in rows])
+        rows = [
+            (*row[:w_idx], nw, *row[w_idx + 1:])
+            for row, nw in zip(rows, norm_weights)
+        ]
 
     placeholders = ",".join(["?"] * (2 + len(cols)))
     conn.executemany(
