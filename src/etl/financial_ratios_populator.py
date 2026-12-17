@@ -16,6 +16,7 @@ from src.analytics.ratio_engine import (
 )
 from src.analytics.ratios import (
     asset_turnover,
+    book_value_per_share,
     capex_intensity,
     cfo_quality_score,
     debt_to_equity,
@@ -80,9 +81,13 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON")
 
-    companies = pd.read_sql_query("SELECT company_id, roce_percentage FROM companies", conn)
+    companies = pd.read_sql_query("SELECT company_id, roce_percentage, face_value FROM companies", conn)
     roce_stated_map = {
         r["company_id"]: _safe_float(r["roce_percentage"])
+        for _, r in companies.iterrows()
+    }
+    face_value_map = {
+        r["company_id"]: _safe_float(r["face_value"])
         for _, r in companies.iterrows()
     }
     pl = pd.read_sql_query(
@@ -304,6 +309,12 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                 else None
             )
 
+            bvps_val = book_value_per_share(
+                equity_capital=equity_capital,
+                reserves=reserves,
+                face_value=face_value_map.get(cid),
+            )
+
             row_out = {
                 "company_id": cid,
                 "year": year,
@@ -323,7 +334,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                 "cash_from_operations_cr": operating_activity,
                 "capex_cr": capex_cr,
                 "earnings_per_share": eps,
-                "book_value_per_share": None,
+                "book_value_per_share": bvps_val,
                 "dividend_payout_ratio_pct": dividend_payout_ratio_pct,
                 "total_debt_cr": borrowings,
                 "revenue_cagr_3yr": cagr_revenue_3yr,

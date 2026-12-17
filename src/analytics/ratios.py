@@ -80,6 +80,23 @@ def return_on_equity(net_profit: float, equity_capital: float, reserves: float) 
     return (net_profit / denom) * 100
 
 
+def book_value_per_share(
+    equity_capital: float | None,
+    reserves: float | None,
+    face_value: float | None,
+) -> Optional[float]:
+    """Book Value Per Share in INR: (equity_capital + reserves) / (equity_capital / face_value).
+
+    Returns None if any input is missing or if equity_capital <= 0 or face_value <= 0.
+    """
+    if equity_capital is None or reserves is None or face_value is None:
+        return None
+    if equity_capital <= 0 or face_value <= 0:
+        return None
+    shares_cr = equity_capital / face_value
+    return round((equity_capital + reserves) / shares_cr, 2)
+
+
 def return_on_capital_employed(
     *,
     ebit: float,
