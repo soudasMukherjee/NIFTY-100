@@ -59,6 +59,12 @@ export interface OverviewStats {
   reporting_year_max: number | null;
   total_sectors: number;
   latest_db_update: string | null;
+  last_updated?: string | null;
+  data_sources?: {
+    fundamentals: string;
+    prices_historical: string;
+    valuation: string;
+  };
   total_financial_rows: number;
   quarterly_supported: boolean;
   market: MarketStatus;

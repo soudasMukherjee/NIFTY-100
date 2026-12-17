@@ -155,6 +155,18 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Data Source & Last-Updated Strip */}
+      <div className="bg-white dark:bg-[#111724] border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <div>
+          <span className="font-semibold text-slate-800 dark:text-slate-200">Data Source:</span>{' '}
+          {overview?.data_sources?.fundamentals || 'NIFTY-100 Core Excel ETL (nifty100.db)'} • Prices/Valuation:{' '}
+          <span className="text-amber-500 font-medium">sample data (stock_prices.xlsx, market_cap.xlsx)</span> & Live Yahoo Finance/NSE
+        </div>
+        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          Last Updated: <span className="text-slate-800 dark:text-slate-200">{overview?.last_updated ?? overview?.latest_db_update ?? '--'}</span>
+        </div>
+      </div>
+
       {/* Benchmark Indices + Top Gainers / Losers */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-[#111724] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">

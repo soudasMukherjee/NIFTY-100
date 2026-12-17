@@ -70,5 +70,8 @@ export const AboutPage: React.FC = () => (
       Built on the NIFTY-100 ETL pipeline, SQLite database (92 companies, 2011–2024 annual financials), Composite Quality Score engine,
       and FastAPI + React + TypeScript + Recharts + Tailwind CSS.
     </p>
+    <p className="text-xs text-slate-500">
+      Data Sources: Core historical financial statements from project Excel workbooks (`data/core/*.xlsx`), live NSE/Yahoo Finance quotes when connected, and sample data disclaimers on `stock_prices.xlsx` & `market_cap.xlsx`. Last-updated timestamp is shown live on the Dashboard and Company pages.
+    </p>
   </div>
 );

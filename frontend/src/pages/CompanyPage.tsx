@@ -146,6 +146,9 @@ export const CompanyPage: React.FC = () => {
               </span>
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{c.company_name}</h1>
+            <div className="text-[11px] text-slate-400 font-mono">
+              Data Source: {data.data_source || 'NIFTY-100 Core ETL (nifty100.db)'} • Last Updated: {data.last_updated || q.as_of || '--'}
+            </div>
             {c.about && <p className="text-xs text-slate-500 dark:text-slate-400 max-w-4xl line-clamp-2">{c.about}</p>}
             {validReports.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">

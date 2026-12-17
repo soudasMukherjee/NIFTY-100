@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import math
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import yfinance as yf
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -85,6 +87,12 @@ async def api_overview() -> dict[str, Any]:
         latest_price_date = conn.execute("SELECT MAX(date) FROM stock_prices").fetchone()[0]
         total_pl_rows = conn.execute("SELECT COUNT(*) FROM profitandloss").fetchone()[0]
 
+    db_last_updated = (
+        datetime.fromtimestamp(DB_PATH.stat().st_mtime, tz=ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M IST")
+        if DB_PATH.exists()
+        else latest_price_date
+    )
+
     return {
         "total_companies": total_companies,
         "companies_analysed": companies_with_pl,
@@ -92,6 +100,12 @@ async def api_overview() -> dict[str, Any]:
         "reporting_year_max": max_yr,
         "total_sectors": total_sectors,
         "latest_db_update": latest_price_date,
+        "last_updated": db_last_updated,
+        "data_sources": {
+            "fundamentals": "NIFTY-100 Core Excel workbooks (data/core/*.xlsx) via SQLite ETL",
+            "prices_historical": "stock_prices.xlsx (sample data; live quotes via Yahoo Finance NSE)",
+            "valuation": "market_cap.xlsx (sample data)",
+        },
         "total_financial_rows": total_pl_rows,
         "quarterly_supported": False,
         "market": get_market_status(),
@@ -379,6 +393,12 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
         "market_cap_history": mcap,
         "valuation_is_sample": True,
         "valuation_label": "sample data (market_cap.xlsx)",
+        "data_source": "NIFTY-100 Core Excel ETL (nifty100.db) • Prices/Valuation flagged sample data",
+        "last_updated": (
+            datetime.fromtimestamp(DB_PATH.stat().st_mtime, tz=ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M IST")
+            if DB_PATH.exists()
+            else None
+        ),
         "documents": docs,
         "health_analysis": health_analysis,
         "quarterly_supported": False,
