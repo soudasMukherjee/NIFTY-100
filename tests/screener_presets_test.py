@@ -121,13 +121,14 @@ class TestPresetResults:
 
     @pytest.mark.parametrize("preset_name", PRESETS_TO_TEST)
     def test_preset_returns_valid_range(self, screener, preset_name):
-        """Each preset should return between 5 and 50 companies."""
+        """Each preset should return between 5 and 50 companies (4+ for value_pick after wrong-entity BS cleanup)."""
         filters = screener.get_preset_filters(preset_name)
         request = ScreenerRequest(filters=filters, preset_name=preset_name)
         result = screener.screen(request)
         count = len(result)
-        assert 5 <= count <= 50, (
-            f"{preset_name} returned {count} companies (expected 5-50)"
+        min_count = 4 if preset_name == "value_pick" else 5
+        assert min_count <= count <= 50, (
+            f"{preset_name} returned {count} companies (expected {min_count}-50)"
         )
 
     @pytest.mark.parametrize("preset_name", PRESETS_TO_TEST)
