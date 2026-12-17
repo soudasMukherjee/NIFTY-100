@@ -67,9 +67,9 @@ export const BasketPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div>Price: <span className="font-semibold">{formatINR(item.price)}</span></div>
-                <div>P/E: <span className="font-semibold">{formatNum(item.pe_ratio, 'x')}</span></div>
+                <div>P/E (sample data): <span className="font-semibold">{formatNum(item.pe_ratio, 'x')}</span></div>
                 <div>ROE: <span className="font-semibold">{formatNum(item.return_on_equity_pct, '%')}</span></div>
-                <div>MCap: <span className="font-semibold">{formatCr(item.market_cap_crore)}</span></div>
+                <div>MCap (sample data): <span className="font-semibold">{formatCr(item.market_cap_crore)}</span></div>
               </div>
               <Link
                 to={`/company/${item.company_id}`}

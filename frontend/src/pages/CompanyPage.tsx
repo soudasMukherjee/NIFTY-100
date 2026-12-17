@@ -106,7 +106,7 @@ export const CompanyPage: React.FC = () => {
     { label: 'ROE', val: formatNum(s.roe_pct, '%') },
     { label: 'ROA (Computed)', val: formatNum(s.roa_pct, '%') },
     { label: 'Debt-to-Equity', val: formatNum(s.debt_to_equity) },
-    { label: 'Market Cap', val: formatCr(s.market_cap_crore) },
+    { label: 'Market Cap (sample data)', val: formatCr(s.market_cap_crore) },
   ];
 
   const tabs: { key: TabKey; label: string }[] = [
@@ -444,7 +444,9 @@ export const CompanyPage: React.FC = () => {
               </div>
 
               <div className="p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2">
-                <h3 className="font-semibold text-purple-400 uppercase font-mono">Valuation</h3>
+                <h3 className="font-semibold text-purple-400 uppercase font-mono">
+                  Valuation <span className="text-[10px] font-normal text-amber-400">(sample data)</span>
+                </h3>
                 <div className="flex justify-between"><span>P/E Ratio</span><span className="font-mono">{formatNum(latestMcap.pe_ratio, 'x')}</span></div>
                 <div className="flex justify-between"><span>P/B Ratio</span><span className="font-mono">{formatNum(latestMcap.pb_ratio, 'x')}</span></div>
                 <div className="flex justify-between"><span>EPS</span><span className="font-mono">{formatINR(s.eps)}</span></div>

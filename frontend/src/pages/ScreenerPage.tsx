@@ -214,8 +214,8 @@ export const ScreenerPage: React.FC = () => {
             <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d121c] text-slate-500">
               <th className="py-2.5 px-4">Company</th>
               <th className="py-2.5 px-3">Sector</th>
-              <th className="py-2.5 px-3 text-right">MCap</th>
-              <th className="py-2.5 px-3 text-right">P/E</th>
+              <th className="py-2.5 px-3 text-right">MCap (sample data)</th>
+              <th className="py-2.5 px-3 text-right">P/E (sample data)</th>
               <th className="py-2.5 px-3 text-right">ROE %</th>
               <th className="py-2.5 px-3 text-right">ROCE %</th>
               <th className="py-2.5 px-3 text-right">D/E</th>

@@ -370,6 +370,8 @@ async def api_company_full(ticker: str, request: Request) -> dict[str, Any]:
         "cash_flow": cf,
         "financial_ratios": ratios,
         "market_cap_history": mcap,
+        "valuation_is_sample": True,
+        "valuation_label": "sample data (market_cap.xlsx)",
         "documents": docs,
         "health_analysis": health_analysis,
         "quarterly_supported": False,

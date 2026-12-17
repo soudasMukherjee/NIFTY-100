@@ -285,6 +285,34 @@ def run_all_rules() -> list[DQFailure]:
                                        "Balance sheet scale/entity mismatch with P&L",
                                        cid, yr, reason))
 
+    # ---------------------------------------------------------------
+    # DQ-18  Valuation consistency: P/E ≈ mcap/net_profit, P/B ≈ mcap/book_equity
+    # ---------------------------------------------------------------
+    rows = conn.execute("""
+        SELECT m.company_id, m.year, m.market_cap_crore, m.pe_ratio, m.pb_ratio,
+               pl.net_profit, (bs.equity_capital + bs.reserves) AS book_equity
+        FROM market_cap m
+        LEFT JOIN profitandloss pl
+          ON pl.company_id = m.company_id AND pl.year = m.year AND pl.period_type = 'ANNUAL'
+        LEFT JOIN balancesheet bs
+          ON bs.company_id = m.company_id AND bs.year = m.year AND bs.period_type = 'ANNUAL'
+        WHERE m.market_cap_crore IS NOT NULL AND m.market_cap_crore > 0
+    """).fetchall()
+    for cid, yr, mc, pe, pb, np_, beq in rows:
+        mismatches = []
+        if pe is not None and np_ is not None and np_ > 0 and pe != 0:
+            implied_pe = mc / np_
+            if abs(implied_pe - pe) / abs(pe) > 0.10:
+                mismatches.append(f"PE={pe:.2f} vs implied={implied_pe:.2f}")
+        if pb is not None and beq is not None and beq > 0 and pb != 0:
+            implied_pb = mc / beq
+            if abs(implied_pb - pb) / abs(pb) > 0.10:
+                mismatches.append(f"PB={pb:.2f} vs implied={implied_pb:.2f}")
+        if mismatches:
+            failures.append(DQFailure("DQ-18", "WARNING", "market_cap",
+                                       "Market cap / P/E / P/B valuation ratios disagree (>10%)",
+                                       cid, yr, "; ".join(mismatches)))
+
     conn.close()
     return failures
 

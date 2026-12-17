@@ -83,8 +83,8 @@ export const StocksPage: React.FC = () => {
               <th className="py-2.5 px-3">Company</th>
               <th className="py-2.5 px-3">Sector</th>
               <th className="py-2.5 px-3 text-right">Price (sample data if DB)</th>
-              <th className="py-2.5 px-3 text-right">MCap</th>
-              <th className="py-2.5 px-3 text-right">P/E</th>
+              <th className="py-2.5 px-3 text-right">MCap (sample data)</th>
+              <th className="py-2.5 px-3 text-right">P/E (sample data)</th>
               <th className="py-2.5 px-3 text-right">ROE %</th>
               <th className="py-2.5 px-4 text-right">Quality</th>
             </tr>

@@ -242,7 +242,7 @@ def _build_clean_db(db_path: Path | None = None) -> sqlite3.Connection:
 
     cur.execute(
         "INSERT INTO market_cap (id, company_id, year, market_cap_crore, pe_ratio) "
-        "VALUES (1, 'C1', 2024, 50000, 22.0)"
+        "VALUES (1, 'C1', 2024, 4400, 22.0)"
     )
 
     cur.execute(

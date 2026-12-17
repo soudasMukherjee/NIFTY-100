@@ -59,9 +59,9 @@ export const SectorsPage: React.FC = () => {
                 <th className="py-2 px-3">Sector</th>
                 <th className="py-2 px-3 text-right">Companies</th>
                 <th className="py-2 px-3 text-right">Index Weight %</th>
-                <th className="py-2 px-3 text-right">Total MCap</th>
+                <th className="py-2 px-3 text-right">Total MCap (sample data)</th>
                 <th className="py-2 px-3 text-right">Avg ROE %</th>
-                <th className="py-2 px-3 text-right">Avg P/E</th>
+                <th className="py-2 px-3 text-right">Avg P/E (sample data)</th>
                 <th className="py-2 px-3 text-right">Avg Quality</th>
               </tr>
             </thead>
