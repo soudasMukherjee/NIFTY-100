@@ -6,7 +6,7 @@ import time
 import traceback
 from pathlib import Path
 
-ROOT = Path("c:/nifty100_sprint1")
+ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
