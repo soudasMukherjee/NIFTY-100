@@ -29,9 +29,22 @@ re-weighted among the available sub-scores within that category.
 from __future__ import annotations
 
 import logging
+import math
 from typing import Optional
 
 logger = logging.getLogger(__name__)
+
+
+def _clean_finite(v: Optional[float]) -> Optional[float]:
+    if v is None:
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(f) or math.isinf(f):
+        return None
+    return f
 
 
 # ============================================================
@@ -49,9 +62,9 @@ def _score_roe(roe_pct: Optional[float]) -> Optional[float]:
         >=  5 →  20
         <   5 → linear 0–20 (5 maps to 20, 0 maps to 0)
     """
-    if roe_pct is None:
+    v = _clean_finite(roe_pct)
+    if v is None:
         return None
-    v = float(roe_pct)
     if v >= 25:
         return 100.0
     if v >= 20:
@@ -76,9 +89,9 @@ def _score_roce(roce_pct: Optional[float]) -> Optional[float]:
         >=  5 →  20
         <   5 → linear 0–20
     """
-    if roce_pct is None:
+    v = _clean_finite(roce_pct)
+    if v is None:
         return None
-    v = float(roce_pct)
     if v >= 30:
         return 100.0
     if v >= 20:
@@ -103,9 +116,9 @@ def _score_npm(npm_pct: Optional[float]) -> Optional[float]:
         >=  2 →  20
         <   2 → linear 0–20
     """
-    if npm_pct is None:
+    v = _clean_finite(npm_pct)
+    if v is None:
         return None
-    v = float(npm_pct)
     if v >= 20:
         return 100.0
     if v >= 15:
@@ -130,9 +143,9 @@ def _score_fcf_cagr(cagr_pct: Optional[float]) -> Optional[float]:
         >=  0 →  20
         <   0 →   0
     """
-    if cagr_pct is None:
+    v = _clean_finite(cagr_pct)
+    if v is None:
         return None
-    v = float(cagr_pct)
     if v >= 20:
         return 100.0
     if v >= 15:
@@ -157,9 +170,9 @@ def _score_cfo_pat_ratio(ratio: Optional[float]) -> Optional[float]:
         >= 0.25 →  20
         <  0.25 →   0
     """
-    if ratio is None:
+    v = _clean_finite(ratio)
+    if v is None:
         return None
-    v = float(ratio)
     if v >= 1.50:
         return 100.0
     if v >= 1.00:
@@ -178,9 +191,10 @@ def _score_fcf_positive(fcf: Optional[float]) -> Optional[float]:
 
     Returns 100 if FCF > 0, 0 if FCF <= 0, None if unknown.
     """
-    if fcf is None:
+    v = _clean_finite(fcf)
+    if v is None:
         return None
-    return 100.0 if float(fcf) > 0 else 0.0
+    return 100.0 if v > 0 else 0.0
 
 
 def _score_revenue_cagr(cagr_pct: Optional[float]) -> Optional[float]:
@@ -248,9 +262,9 @@ def _score_debt_to_equity(de_ratio: Optional[float]) -> Optional[float]:
         <= 2.0 →  20
         >  2.0 →   0
     """
-    if de_ratio is None:
+    v = _clean_finite(de_ratio)
+    if v is None:
         return None
-    v = float(de_ratio)
     if v == 0.0:
         return 100.0
     if v <= 0.3:
@@ -275,9 +289,9 @@ def _score_interest_coverage(icr: Optional[float]) -> Optional[float]:
         >=  1 →  20
         <   1 →   0
     """
-    if icr is None:
+    v = _clean_finite(icr)
+    if v is None:
         return None
-    v = float(icr)
     if v >= 10:
         return 100.0
     if v >= 5:
@@ -306,11 +320,11 @@ def winsorise_value(
     If value > p90 → p90.
     If any input is None → None.
     """
-    if value is None or p10 is None or p90 is None:
-        return value
-    v = float(value)
-    p10_v = float(p10)
-    p90_v = float(p90)
+    v = _clean_finite(value)
+    p10_v = _clean_finite(p10)
+    p90_v = _clean_finite(p90)
+    if v is None or p10_v is None or p90_v is None:
+        return v
     if v < p10_v:
         return p10_v
     if v > p90_v:
@@ -323,11 +337,11 @@ def compute_winsorisation_bounds(
     lower_quantile: float = 0.10,
     upper_quantile: float = 0.90,
 ) -> tuple[Optional[float], Optional[float]]:
-    """Compute P10 and P90 from a list of values (ignoring None).
+    """Compute P10 and P90 from a list of values (ignoring None/NaN/Inf).
 
     Returns (p10, p90). If insufficient data, returns (None, None).
     """
-    clean = [v for v in series if v is not None]
+    clean = [f for v in series if (f := _clean_finite(v)) is not None]
     if len(clean) < 4:  # need at least a few values for meaningful percentiles
         return None, None
     sorted_vals = sorted(clean)
@@ -477,7 +491,7 @@ def composite_quality_score_v2(
     ):
         return None
 
-    return round(total, 2)
+    return round(max(0.0, min(100.0, total)), 2)
 
 
 def _weighted_category(
@@ -520,15 +534,18 @@ def composite_quality_score(
     cfo_quality_score: Optional[float],
     fcf_conversion_rate_pct: Optional[float],
 ) -> Optional[float]:
-    """Legacy composite score (Day 12 implementation).
+    """Legacy composite score (Day 12 implementation) with outlier clamping.
 
-    Delegates to the new v2 engine using None for all other inputs.
-    This preserves backward compatibility with existing callers until
-    they are migrated.
+    Clamps extreme outliers (cfo_quality_score to [0, 10] and
+    fcf_conversion_rate_pct to [0, 500]) and bounds the output to [0, 100]
+    so extreme denominators cannot drag scores down to -450.
     """
-    # The legacy inputs don't map cleanly to the new formula,
-    # so we keep the old logic for backward compatibility.
-    if cfo_quality_score is None or fcf_conversion_rate_pct is None:
+    cfo_q = _clean_finite(cfo_quality_score)
+    fcf_conv = _clean_finite(fcf_conversion_rate_pct)
+    if cfo_q is None or fcf_conv is None:
         return None
-    return (float(cfo_quality_score) + float(fcf_conversion_rate_pct) / 100.0) / 2.0
+    cfo_clamped = max(0.0, min(10.0, cfo_q))
+    fcf_clamped = max(0.0, min(500.0, fcf_conv))
+    raw = (cfo_clamped + fcf_clamped / 100.0) / 2.0
+    return max(0.0, min(100.0, raw))
 

@@ -9,7 +9,11 @@ from src.analytics.cagr import (
     cagr,
     eps_cagr,
 )
-from src.analytics.ratio_engine import composite_quality_score_v2
+from src.analytics.ratio_engine import (
+    composite_quality_score_v2,
+    compute_winsorisation_bounds,
+    winsorise_value,
+)
 from src.analytics.ratios import (
     asset_turnover,
     capex_intensity,
@@ -260,39 +264,54 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                     if prev_de is not None and curr_de is not None and prev_de != 0:
                         de_yoy_change_pct = ((prev_de - curr_de) / prev_de) * 100.0
 
-            row_out = {
-                "company_id": cid,
-                "year": year,
-
-                "net_profit_margin_pct": net_profit_margin(net_profit=float(net_profit), sales=float(sales))
-                if sales not in (None, 0) and net_profit is not None
-                else None,
-                "operating_profit_margin_pct": operating_profit_margin(
-                    operating_profit=float(operating_profit), sales=float(sales)
-                )
-                if sales not in (None, 0) and operating_profit is not None
-                else None,
-                "return_on_equity_pct": return_on_equity(
+            roe_val = (
+                return_on_equity(
                     net_profit=float(net_profit),
                     equity_capital=float(equity_capital or 0),
                     reserves=float(reserves or 0),
                 )
                 if net_profit is not None
-                else None,
-                "debt_to_equity": debt_to_equity(
+                else None
+            )
+            npm_val = (
+                net_profit_margin(net_profit=float(net_profit), sales=float(sales))
+                if sales not in (None, 0) and net_profit is not None
+                else None
+            )
+            opm_val = (
+                operating_profit_margin(
+                    operating_profit=float(operating_profit), sales=float(sales)
+                )
+                if sales not in (None, 0) and operating_profit is not None
+                else None
+            )
+            de_val = (
+                debt_to_equity(
                     borrowings=float(borrowings or 0),
                     equity_capital=float(equity_capital or 0),
                     reserves=float(reserves or 0),
                 )
                 if borrowings is not None
-                else None,
-                "interest_coverage": interest_coverage_ratio(
+                else None
+            )
+            icr_val = (
+                interest_coverage_ratio(
                     operating_profit=float(operating_profit or 0),
                     other_income=float(other_income or 0),
                     interest=float(interest or 0),
                 )
                 if interest is not None
-                else None,
+                else None
+            )
+
+            row_out = {
+                "company_id": cid,
+                "year": year,
+                "net_profit_margin_pct": npm_val,
+                "operating_profit_margin_pct": opm_val,
+                "return_on_equity_pct": roe_val,
+                "debt_to_equity": de_val,
+                "interest_coverage": icr_val,
                 "asset_turnover": asset_turnover(
                     sales=float(sales or 0),
                     total_assets=float(total_assets or 0),
@@ -313,36 +332,59 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
                 "pat_cagr_5yr": cagr_pat_5yr,
                 "eps_cagr_5yr": cagr_eps_5yr,
                 "fcf_cagr_5yr": cagr_fcf_5yr,
-                "composite_quality_score": composite_quality_score_v2(
-                    roe_pct=return_on_equity(
-                        net_profit=float(net_profit),
-                        equity_capital=float(equity_capital or 0),
-                        reserves=float(reserves or 0),
-                    ) if net_profit is not None else None,
-                    roce_pct=roce_computed,
-                    npm_pct=net_profit_margin(net_profit=float(net_profit), sales=float(sales))
-                    if sales not in (None, 0) and net_profit is not None else None,
-                    fcf_cagr_5yr=cagr_fcf_5yr,
-                    cfo_pat_ratio=cfo_quality,
-                    fcf_value=free_cash_flow_cr,
-                    revenue_cagr_5yr=cagr_revenue_5yr,
-                    pat_cagr_5yr=cagr_pat_5yr,
-                    debt_to_equity=debt_to_equity(
-                        borrowings=float(borrowings or 0),
-                        equity_capital=float(equity_capital or 0),
-                        reserves=float(reserves or 0),
-                    ) if borrowings is not None else None,
-                    interest_coverage=interest_coverage_ratio(
-                        operating_profit=float(operating_profit or 0),
-                        other_income=float(other_income or 0),
-                        interest=float(interest or 0),
-                    ) if interest is not None else None,
-                ),
+                # Auxiliary inputs for winsorised composite scoring (dropped before DB insert)
+                "_roce_computed": roce_computed,
+                "_cfo_quality": cfo_quality,
             }
 
             ratios_rows.append(row_out)
 
     out_df = pd.DataFrame(ratios_rows)
+
+    if not out_df.empty:
+        # Winsorise metrics per year (P10/P90) before composite scoring to handle outliers.
+        score_input_cols = [
+            "return_on_equity_pct",
+            "_roce_computed",
+            "net_profit_margin_pct",
+            "fcf_cagr_5yr",
+            "_cfo_quality",
+            "free_cash_flow_cr",
+            "revenue_cagr_5yr",
+            "pat_cagr_5yr",
+            "debt_to_equity",
+            "interest_coverage",
+        ]
+        bounds_by_year: dict[int, dict[str, tuple[float | None, float | None]]] = {}
+        for yr, grp in out_df.groupby("year"):
+            bounds_by_year[int(yr)] = {
+                col: compute_winsorisation_bounds(grp[col].tolist())
+                for col in score_input_cols
+            }
+
+        composites: list[float | None] = []
+        for _, r in out_df.iterrows():
+            yr_bounds = bounds_by_year[int(r["year"])]
+            w = {
+                col: winsorise_value(_safe_float(r.get(col)), *yr_bounds[col])
+                for col in score_input_cols
+            }
+            composites.append(
+                composite_quality_score_v2(
+                    roe_pct=w["return_on_equity_pct"],
+                    roce_pct=w["_roce_computed"],
+                    npm_pct=w["net_profit_margin_pct"],
+                    fcf_cagr_5yr=w["fcf_cagr_5yr"],
+                    cfo_pat_ratio=w["_cfo_quality"],
+                    fcf_value=w["free_cash_flow_cr"],
+                    revenue_cagr_5yr=w["revenue_cagr_5yr"],
+                    pat_cagr_5yr=w["pat_cagr_5yr"],
+                    debt_to_equity=w["debt_to_equity"],
+                    interest_coverage=w["interest_coverage"],
+                )
+            )
+        out_df["composite_quality_score"] = composites
+        out_df = out_df.drop(columns=["_roce_computed", "_cfo_quality"])
 
     conn2 = sqlite3.connect(db_path)
     if not out_df.empty:
