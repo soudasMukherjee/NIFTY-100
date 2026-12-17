@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantPulse Terminal | Nifty 100 Real-Time Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#07090e',
+              900: '#0c1018',
+              850: '#111622',
+              800: '#161d2c',
+              700: '#1f293d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #07090e;
+      color: #e2e8f0;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0c1018; }
+    ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(17, 22, 34, 0.95) 0%, rgba(12, 16, 24, 0.98) 100%);
+      border: 1px solid #1e293b;
+    }
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-obsidian-800 border border-emerald-500/40 text-slate-100 px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3 text-sm">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">Updated</span>
+    </div>
+  </div>
+
+  <!-- 1. TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-obsidian-950/95 backdrop-blur-md border-b border-slate-800/90 px-3 sm:px-6 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand Logo & Ticker Quick Pills -->
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold tracking-tight text-white text-base">QuantPulse</span>
+              <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700">NIFTY 100</span>
+            </div>
+            <p class="text-[10px] text-slate-400 hidden sm:block">Real-Time Fundamental & Technical Engine</p>
+          </div>
+        </div>
+
+        <div class="h-6 w-px bg-slate-800 hidden md:block"></div>
+
+        <!-- Quick Ticker Pills -->
+        <div id="tickerPills" class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5"></div>
+      </div>
+
+      <!-- Right Controls: Search, Timeframe, Live Market Status -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="relative">
+          <div class="flex items-center bg-obsidian-900 border border-slate-700/80 focus-within:border-emerald-500/70 rounded-lg px-2.5 py-1.5 transition-colors">
+            <svg class="w-3.5 h-3.5 text-slate-400 mr-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+            </svg>
+            <input id="tickerSearchInput" type="text" placeholder="Search 92 NSE symbols..." autocomplete="off"
+              class="bg-transparent text-xs text-slate-200 placeholder-slate-500 focus:outline-none w-36 sm:w-48 font-mono" />
+            <span class="text-[10px] font-mono text-slate-500 border border-slate-700 rounded px-1 ml-1">/</span>
+          </div>
+          <div id="searchDropdown" class="hidden absolute right-0 mt-1.5 w-72 max-h-80 overflow-y-auto bg-obsidian-850 border border-slate-700 rounded-lg shadow-2xl z-50"></div>
+        </div>
+
+        <!-- Timeframe Toggles -->
+        <div id="timeframeControls" class="flex items-center bg-obsidian-900 p-1 rounded-lg border border-slate-800">
+          <button data-tf="1D" class="tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition">1D</button>
+          <button data-tf="1W" class="tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition">1W</button>
+          <button data-tf="1M" class="tf-btn px-2 py-1 text-xs font-mono rounded-md bg-slate-800 text-emerald-400 font-semibold shadow-sm transition">1M</button>
+          <button data-tf="6M" class="tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition">6M</button>
+          <button data-tf="1Y" class="tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition">1Y</button>
+          <button data-tf="ALL" class="tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition">ALL</button>
+        </div>
+
+        <!-- Live Market Status + Sync Button -->
+        <div class="flex items-center gap-2 bg-obsidian-900 border border-slate-800 px-3 py-1.5 rounded-lg">
+          <span id="marketStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+          <span id="marketStatusLabel" class="text-xs font-medium text-slate-300">NSE LIVE</span>
+          <span id="liveClock" class="text-[11px] font-mono text-slate-500 tabular-nums">--:--:-- IST</span>
+          <button id="manualRefreshBtn" title="Sync live NSE quotes now"
+            class="ml-1 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+            Sync
+          </button>
+        </div>
+
+        <!-- User Session Badge & Logout -->
+        <div class="flex items-center gap-2 bg-obsidian-900 border border-slate-800 px-2.5 py-1.5 rounded-lg">
+          <span id="userDisplayName" class="text-[11px] font-mono text-slate-300 max-w-[110px] truncate">--</span>
+          <button id="logoutBtn" title="Sign out"
+            class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1B. 8-PAGE NAVIGATION TABS -->
+  <nav class="bg-obsidian-900/95 border-b border-slate-800/80 px-3 sm:px-6">
+    <div class="max-w-[1600px] mx-auto flex items-center gap-1 overflow-x-auto py-1.5" id="pageNavTabs">
+      <button data-page="home" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-emerald-400 border border-emerald-500/30 whitespace-nowrap transition">Terminal</button>
+      <button data-page="profile" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Company Profile</button>
+      <button data-page="screener" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Screener</button>
+      <button data-page="peers" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Peers</button>
+      <button data-page="trends" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Trends</button>
+      <button data-page="sectors" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Sectors</button>
+      <button data-page="capital" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Capital</button>
+      <button data-page="reports" class="page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition">Reports</button>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- 2. MAIN OVERVIEW HEADER -->
+    <section class="glass-panel rounded-xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 id="headerTicker" class="text-xl sm:text-2xl font-bold font-mono tracking-tight text-white">--</h1>
+              <span id="headerSector" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700/80">--</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">NIFTY 100</span>
+              <span id="headerFeedBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">LIVE FEED</span>
+            </div>
+            <p id="headerCompanyName" class="text-xs sm:text-sm text-slate-400 mt-0.5">Loading company profile...</p>
+          </div>
+
+          <div class="flex items-baseline gap-3">
+            <span id="headerPrice" class="text-2xl sm:text-3xl font-bold font-mono text-white tabular-nums">₹--</span>
+            <div id="headerChangeBadge" class="flex items-center gap-1 text-sm font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 tabular-nums">
+              <span>--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-800/80">
+          <div class="bg-obsidian-950/60 px-3 py-2 rounded-lg border border-slate-800/70">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Day High / Low</span>
+            <span id="metricDayRange" class="text-xs sm:text-sm font-mono font-medium text-slate-200 tabular-nums mt-0.5 block">--</span>
+          </div>
+          <div class="bg-obsidian-950/60 px-3 py-2 rounded-lg border border-slate-800/70">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">52W High / Low</span>
+            <span id="metric52WRange" class="text-xs sm:text-sm font-mono font-medium text-slate-200 tabular-nums mt-0.5 block">--</span>
+          </div>
+          <div class="bg-obsidian-950/60 px-3 py-2 rounded-lg border border-slate-800/70">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Market Cap</span>
+            <span id="metricMcap" class="text-xs sm:text-sm font-mono font-medium text-slate-200 tabular-nums mt-0.5 block">--</span>
+          </div>
+          <div class="bg-obsidian-950/60 px-3 py-2 rounded-lg border border-slate-800/70">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">P/E Ratio</span>
+            <span id="metricPE" class="text-xs sm:text-sm font-mono font-medium text-slate-200 tabular-nums mt-0.5 block">--</span>
+          </div>
+          <div class="bg-obsidian-950/60 px-3 py-2 rounded-lg border border-slate-800/70 col-span-2 sm:col-span-1">
+            <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Volume (NSE)</span>
+            <span id="metricVolume" class="text-xs sm:text-sm font-mono font-medium text-emerald-400 tabular-nums mt-0.5 block">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 1: TERMINAL (HOME) -->
+    <div id="page-home" class="page-view space-y-4">
+    <!-- 3 & 4. CHARTS + QUALITY & INSIGHTS PANEL -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+
+      <!-- 3. INTERACTIVE PRICE & TECHNICAL CHART AREA -->
+      <div class="xl:col-span-8 glass-panel rounded-xl p-4 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center bg-obsidian-950 p-1 rounded-lg border border-slate-800">
+              <button id="btnChartCandle" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800 text-white shadow-sm flex items-center gap-1.5 transition">
+                Candles
+              </button>
+              <button id="btnChartArea" class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-white flex items-center gap-1.5 transition">
+                Area
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="toggleEMA20" class="overlay-btn active px-2.5 py-1 text-xs font-mono rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 flex items-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>EMA 20
+              </button>
+              <button id="toggleEMA50" class="overlay-btn active px-2.5 py-1 text-xs font-mono rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 flex items-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>EMA 50
+              </button>
+              <button id="toggleBB" class="overlay-btn px-2.5 py-1 text-xs font-mono rounded-lg border border-slate-700 bg-obsidian-950 text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>Bollinger (20,2)
+              </button>
+            </div>
+          </div>
+
+          <div id="ohlcReadout" class="flex items-center gap-2.5 text-[11px] font-mono tabular-nums text-slate-400 bg-obsidian-950/80 px-2.5 py-1 rounded-lg border border-slate-800/80">
+            <span>O: <strong class="text-slate-200" id="readoutO">--</strong></span>
+            <span>H: <strong class="text-emerald-400" id="readoutH">--</strong></span>
+            <span>L: <strong class="text-rose-400" id="readoutL">--</strong></span>
+            <span>C: <strong class="text-white" id="readoutC">--</strong></span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[310px] sm:h-[360px] mt-2 select-none">
+          <canvas id="priceCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+        </div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-3 text-xs font-mono">
+              <span class="text-slate-300 font-semibold">MOMENTUM & OSCILLATORS</span>
+              <span class="text-purple-400">RSI(14): <strong id="readoutRSI" class="tabular-nums">--</strong></span>
+              <span class="text-sky-400 hidden sm:inline">MACD(12,26,9): <strong id="readoutMACD" class="tabular-nums">--</strong></span>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] font-mono text-slate-500">
+              <span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">OB 70</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">OS 30</span>
+            </div>
+          </div>
+          <div class="relative w-full h-[135px] select-none">
+            <canvas id="oscillatorCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. COMPOSITE QUALITY SCORE & AUTO PROS/CONS PANEL -->
+      <aside class="xl:col-span-4 glass-panel rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div class="flex items-center gap-2">
+              <div class="w-2 h-2 rounded-full bg-cyan-400"></div>
+              <h2 class="text-sm font-bold tracking-wide uppercase text-slate-200">Quality & Signal Engine</h2>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 bg-obsidian-950 px-2 py-0.5 rounded border border-slate-800">Nifty100 DB</span>
+          </div>
+
+          <!-- Composite Quality Score Gauge -->
+          <div class="mt-4 bg-obsidian-950/90 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Composite Quality Score</span>
+              <span class="text-[11px] font-mono text-slate-500">4-Pillar Model</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div id="aiVerdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold tracking-wide bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
+                  <span id="aiVerdictText">--</span>
+                </div>
+                <p id="aiConfidenceSub" class="text-xs text-slate-400 mt-2">Weighted across Profitability, Cash, Growth & Leverage.</p>
+              </div>
+
+              <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+                <svg class="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-800" stroke-width="3.2" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path id="confidenceArc" class="text-emerald-400 transition-all duration-500" stroke-dasharray="0, 100" stroke-width="3.2" stroke-linecap="round" stroke="currentColor" fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span id="aiConfidencePct" class="text-xs font-bold font-mono text-white tabular-nums">--</span>
+                  <span id="aiConfidenceDir" class="text-[9px] font-mono uppercase text-emerald-400">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Pillar Attribution -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-300">Pillar Breakdown</span>
+              <span class="text-[10px] font-mono text-slate-500">0 – 100 Scale</span>
+            </div>
+            <div id="featureFamiliesContainer" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Quantitative Pros & Cons -->
+          <div class="mt-4 pt-3 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-300">Automated Pros & Cons</span>
+              <span class="text-[10px] font-mono text-slate-500">24-Rule Engine</span>
+            </div>
+            <div id="prosConsContainer" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+          <span>ROE: <strong id="footerROE" class="text-slate-300">--</strong></span>
+          <span>5Y Rev CAGR: <strong id="footerRevCAGR" class="text-emerald-400">--</strong></span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 5. SCREENER & POSITION SIZING CALCULATOR -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- Nifty 100 Screener & Watchlist -->
+      <div class="xl:col-span-8 glass-panel rounded-xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Nifty 100 Quantitative Screener & Watchlist</span>
+              <span id="screenerCountBadge" class="text-[11px] font-mono font-normal px-2 py-0.5 rounded bg-slate-800 text-slate-300">92 stocks</span>
+            </h3>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap" id="screenerFilters">
+            <button data-filter="ALL" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800 text-white transition">All</button>
+            <button data-filter="BUY" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-emerald-400 transition">Bullish</button>
+            <button data-filter="SELL" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-rose-400 transition">Bearish</button>
+            <input id="tableSearchInput" type="text" placeholder="Filter sector/ticker..." class="bg-obsidian-950 border border-slate-700/80 rounded-md px-2 py-1 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none w-36" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-obsidian-950 z-10">
+              <tr class="border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-4">Ticker</th>
+                <th class="py-2.5 px-3 text-right">LTP (₹)</th>
+                <th class="py-2.5 px-3 text-right">Chg %</th>
+                <th class="py-2.5 px-3 text-right">Quality</th>
+                <th class="py-2.5 px-3 text-center">Signal</th>
+                <th class="py-2.5 px-3 text-right">ROE %</th>
+                <th class="py-2.5 px-4 text-right">P/E</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistTableBody" class="divide-y divide-slate-800/60 text-xs font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Risk & Position Sizing Calculator -->
+      <div class="xl:col-span-4 glass-panel rounded-xl p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-white">Risk & Position Sizer</h3>
+          </div>
+          <button id="syncCalcPriceBtn" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Sync LTP</button>
+        </div>
+
+        <div class="mt-3 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Capital (₹)</label>
+              <input id="calcCapital" type="number" value="500000" step="10000" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Risk (%)</label>
+              <input id="calcRiskPct" type="number" value="1.5" step="0.25" min="0.1" max="10" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Entry Price (₹)</label>
+              <input id="calcEntry" type="number" step="0.05" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white tabular-nums focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Stop Loss (₹)</label>
+              <input id="calcStopLoss" type="number" step="0.05" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-rose-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-rose-300 tabular-nums focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-obsidian-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">Recommended Qty</span>
+              <span id="calcQtyOut" class="text-base font-bold font-mono text-emerald-400 tabular-nums">--</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Position Value</span>
+              <span id="calcPosValueOut" class="font-mono text-slate-200 tabular-nums">--</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Max Capital at Risk</span>
+              <span id="calcRiskAmtOut" class="font-mono text-rose-400 tabular-nums">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+    </div>
+
+    <!-- PAGE 2: COMPANY PROFILE -->
+    <div id="page-profile" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <h2 class="text-base font-bold text-white mb-2">Company Profile & Fundamentals</h2>
+        <p id="profileAbout" class="text-sm text-slate-300 leading-relaxed mb-4">--</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" id="profileMetaGrid"></div>
+        <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Recent Annual P&L (₹ Cr)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-3">Year</th><th class="py-2 px-3 text-right">Sales</th><th class="py-2 px-3 text-right">Op Profit</th><th class="py-2 px-3 text-right">OPM %</th><th class="py-2 px-3 text-right">Net Profit</th><th class="py-2 px-3 text-right">EPS</th>
+            </tr></thead>
+            <tbody id="profilePLBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: FULL SCREENER -->
+    <div id="page-screener" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Institutional Stock Screener (15 Metrics • 6 Presets)</h2>
+            <p class="text-xs text-slate-400">Runs live against financial_ratios & sectors via ScreenerEngine</p>
+          </div>
+          <div id="screenerPresetButtons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead class="sticky top-0 bg-obsidian-950 z-10"><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">Ticker</th><th class="py-2.5 px-3">Sector</th><th class="py-2.5 px-3 text-right">ROE %</th><th class="py-2.5 px-3 text-right">D/E</th><th class="py-2.5 px-3 text-right">OPM %</th><th class="py-2.5 px-3 text-right">5Y Rev CAGR</th><th class="py-2.5 px-3 text-right">FCF (₹Cr)</th><th class="py-2.5 px-3 text-right">Quality Score</th>
+            </tr></thead>
+            <tbody id="fullScreenerBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4: PEERS -->
+    <div id="page-peers" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-bold text-white">Peer Group Comparison — <span id="peerGroupTitle" class="text-emerald-400 font-mono">--</span></h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">Ticker</th><th class="py-2.5 px-3 text-right">LTP (₹)</th><th class="py-2.5 px-3 text-right">MCap (₹Cr)</th><th class="py-2.5 px-3 text-right">P/E</th><th class="py-2.5 px-3 text-right">P/B</th><th class="py-2.5 px-3 text-right">ROE %</th><th class="py-2.5 px-3 text-right">ROCE %</th><th class="py-2.5 px-3 text-right">OPM %</th><th class="py-2.5 px-3 text-right">Quality</th>
+            </tr></thead>
+            <tbody id="peersTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 5: TRENDS -->
+    <div id="page-trends" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <h2 class="text-base font-bold text-white mb-3">Multi-Year Financial Trends (Annual P&L & Cash Flow)</h2>
+        <div class="h-[260px] mb-4"><canvas id="trendsCanvas" class="w-full h-full block"></canvas></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-3">Year</th><th class="py-2 px-3 text-right">Sales (₹Cr)</th><th class="py-2 px-3 text-right">Op Profit</th><th class="py-2 px-3 text-right">OPM %</th><th class="py-2 px-3 text-right">Net Profit</th><th class="py-2 px-3 text-right">CFO</th><th class="py-2 px-3 text-right">Total Assets</th>
+            </tr></thead>
+            <tbody id="trendsTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 6: SECTORS -->
+    <div id="page-sectors" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <h2 class="text-base font-bold text-white mb-4">Nifty 100 Sector Breakdown</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">Broad Sector</th><th class="py-2.5 px-3 text-right">Companies</th><th class="py-2.5 px-3 text-right">Index Weight %</th><th class="py-2.5 px-3 text-right">Total MCap (₹Cr)</th><th class="py-2.5 px-3 text-right">Avg ROE %</th><th class="py-2.5 px-3 text-right">Avg P/E</th><th class="py-2.5 px-3 text-right">Avg Quality</th>
+            </tr></thead>
+            <tbody id="sectorsTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 7: CAPITAL ALLOCATION -->
+    <div id="page-capital" class="page-view hidden space-y-4">
+      <div class="glass-panel rounded-xl p-5">
+        <h2 class="text-base font-bold text-white mb-4">Capital Allocation & Cash Flow Efficiency</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs font-mono text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">Year</th><th class="py-2.5 px-3 text-right">CFO (₹Cr)</th><th class="py-2.5 px-3 text-right">CapEx (₹Cr)</th><th class="py-2.5 px-3 text-right">FCF (₹Cr)</th><th class="py-2.5 px-3 text-right">FCF Conv %</th><th class="py-2.5 px-3 text-right">D/E</th><th class="py-2.5 px-3 text-right">ICR</th><th class="py-2.5 px-3 text-right">Div Payout %</th>
+            </tr></thead>
+            <tbody id="capitalTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 8: REPORTS & DOCUMENTS -->
+    <div id="page-reports" class="page-view hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-panel rounded-xl p-5">
+          <h2 class="text-base font-bold text-white mb-3">Annual Reports & Filings</h2>
+          <div id="annualReportsList" class="space-y-2 text-xs font-mono"></div>
+        </div>
+        <div class="glass-panel rounded-xl p-5">
+          <h2 class="text-base font-bold text-white mb-3">Pipeline & Audit Outputs</h2>
+          <div id="generatedOutputsList" class="space-y-2 text-xs font-mono"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const PRIMARY_PILLS = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ITC"];
+
+    const state = {
+      companies: [],
+      companyMap: {},
+      selectedTicker: "RELIANCE",
+      selectedDetail: null,
+      timeframe: "1M",
+      chartType: "candle",
+      overlays: { ema20: true, ema50: true, bb: false },
+      screenerFilter: "ALL",
+      tableQuery: "",
+      hoverIndex: null,
+      series: [],
+      ws: null
+    };
+
+    function formatINR(num) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return "--";
+      return "₹" + Number(num).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById("toastBanner");
+      document.getElementById("toastMessage").textContent = msg;
+      banner.classList.remove("hidden");
+      requestAnimationFrame(() => banner.classList.remove("translate-y-2", "opacity-0"));
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => banner.classList.add("hidden"), 300);
+      }, 2400);
+    }
+
+    function updateMarketBadge(market) {
+      if (!market) return;
+      const dot = document.getElementById("marketStatusDot");
+      const label = document.getElementById("marketStatusLabel");
+      label.textContent = market.label || market.status;
+      if (market.status === "LIVE") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 pulse-dot";
+      } else if (market.status === "PRE_OPEN") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-500";
+      }
+    }
+
+    function renderTickerPills() {
+      const container = document.getElementById("tickerPills");
+      container.innerHTML = PRIMARY_PILLS.map(sym => {
+        const s = state.companyMap[sym];
+        if (!s) return "";
+        const isSelected = state.selectedTicker === sym;
+        const pct = Number(s.change_pct || 0);
+        const isPos = pct >= 0;
+        return `
+          <button onclick="selectTicker('${sym}')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1.5 transition whitespace-nowrap border ${
+              isSelected
+                ? "bg-slate-800 border-emerald-500/60 text-white shadow-sm"
+                : "bg-obsidian-900/80 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+            }">
+            <span class="font-semibold">${sym}</span>
+            <span class="${isPos ? "text-emerald-400" : "text-rose-400"} text-[11px] tabular-nums">
+              ${isPos ? "+" : ""}${pct.toFixed(2)}%
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderOverviewHeader() {
+      const s = state.companyMap[state.selectedTicker];
+      if (!s) return;
+      const diff = Number(s.change || 0);
+      const pct = Number(s.change_pct || 0);
+      const isPos = diff >= 0;
+
+      document.getElementById("headerTicker").textContent = `${s.company_id}.NS`;
+      document.getElementById("headerSector").textContent = s.sector || "Nifty 100";
+      document.getElementById("headerCompanyName").textContent = `${s.company_name} • NSEEQ`;
+      document.getElementById("headerPrice").textContent = formatINR(s.price);
+
+      const feedBadge = document.getElementById("headerFeedBadge");
+      feedBadge.textContent = s.price_source === "live" ? "LIVE FEED" : "DB SNAPSHOT";
+
+      const badge = document.getElementById("headerChangeBadge");
+      badge.className = `flex items-center gap-1.5 text-sm font-mono font-semibold px-2.5 py-1 rounded-lg border tabular-nums ${
+        isPos
+          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+          : "bg-rose-500/15 text-rose-400 border-rose-500/30"
+      }`;
+      badge.innerHTML = `<span>${isPos ? "+" : "-"}${formatINR(Math.abs(diff))}</span><span>(${isPos ? "+" : ""}${pct.toFixed(2)}%)</span>`;
+
+      document.getElementById("metricDayRange").textContent = `${formatINR(s.day_high)} / ${formatINR(s.day_low)}`;
+      document.getElementById("metric52WRange").textContent = `${formatINR(s.high_52w)} / ${formatINR(s.low_52w)}`;
+      document.getElementById("metricMcap").textContent = s.market_cap_crore ? `₹${Number(s.market_cap_crore).toLocaleString("en-IN")} Cr` : "--";
+      document.getElementById("metricPE").textContent = s.pe_ratio ? `${Number(s.pe_ratio).toFixed(2)}x` : "--";
+      document.getElementById("metricVolume").textContent = s.volume ? Number(s.volume).toLocaleString("en-IN") : "--";
+    }
+
+    function renderDetailSidebar(detail) {
+      if (!detail) return;
+      const qs = detail.quality_score || {};
+      const sig = qs.signal || { verdict: "HOLD", type: "HOLD", direction: "Neutral" };
+      const score = Number(qs.composite || 0);
+      const isBuy = sig.type === "BUY";
+      const isSell = sig.type === "SELL";
+
+      const verdictBadge = document.getElementById("aiVerdictBadge");
+      document.getElementById("aiVerdictText").textContent = sig.verdict;
+      verdictBadge.className = isBuy
+        ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold tracking-wide bg-emerald-500/15 text-emerald-400 border border-emerald-500/40"
+        : isSell
+        ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold tracking-wide bg-rose-500/15 text-rose-400 border border-rose-500/40"
+        : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/40";
+
+      document.getElementById("aiConfidencePct").textContent = `${score.toFixed(1)}`;
+      const dirEl = document.getElementById("aiConfidenceDir");
+      dirEl.textContent = sig.direction;
+      dirEl.className = `text-[9px] font-mono uppercase ${isBuy ? "text-emerald-400" : isSell ? "text-rose-400" : "text-amber-400"}`;
+
+      const arc = document.getElementById("confidenceArc");
+      arc.setAttribute("stroke-dasharray", `${Math.min(100, Math.max(0, score))}, 100`);
+      arc.className = `transition-all duration-500 ${isBuy ? "text-emerald-400" : isSell ? "text-rose-400" : "text-amber-400"}`;
+
+      const pillars = qs.pillars || {};
+      const pillarList = [
+        { name: "Profitability (35%)", score: pillars.profitability },
+        { name: "Cash Quality (30%)", score: pillars.cash_quality },
+        { name: "Growth (20%)", score: pillars.growth },
+        { name: "Leverage (15%)", score: pillars.leverage },
+      ];
+
+      document.getElementById("featureFamiliesContainer").innerHTML = pillarList.map(p => {
+        const val = Number(p.score || 0);
+        const barColor = val >= 60 ? "bg-emerald-500" : val <= 40 ? "bg-rose-500" : "bg-amber-400";
+        const textColor = val >= 60 ? "text-emerald-400" : val <= 40 ? "text-rose-400" : "text-amber-400";
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">${p.name}</span>
+              <span class="font-mono text-[11px] font-semibold ${textColor} tabular-nums">${p.score !== null && p.score !== undefined ? val.toFixed(1) : "--"}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${Math.min(100, val)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const pros = (detail.pros || []).map(t => `<div class="px-2.5 py-1.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">+ ${t}</div>`);
+      const cons = (detail.cons || []).map(t => `<div class="px-2.5 py-1.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-300">- ${t}</div>`);
+      const combined = [...pros, ...cons];
+      document.getElementById("prosConsContainer").innerHTML = combined.length
+        ? combined.join("")
+        : `<div class="text-slate-500 font-mono">No rule triggers for this ticker.</div>`;
+
+      const lr = detail.latest_ratios || {};
+      document.getElementById("footerROE").textContent = lr.return_on_equity_pct != null ? `${Number(lr.return_on_equity_pct).toFixed(1)}%` : "--";
+      document.getElementById("footerRevCAGR").textContent = lr.revenue_cagr_5yr != null ? `${Number(lr.revenue_cagr_5yr).toFixed(1)}%` : "--";
+    }
+
+    function renderWatchlistTable() {
+      const tbody = document.getElementById("watchlistTableBody");
+      const q = state.tableQuery.trim().toLowerCase();
+      const filtered = state.companies.filter(s => {
+        if (state.screenerFilter === "BUY" && s.signal.type !== "BUY") return false;
+        if (state.screenerFilter === "SELL" && s.signal.type !== "SELL") return false;
+        if (q && !s.company_id.toLowerCase().includes(q) && !s.company_name.toLowerCase().includes(q) && !(s.sector || "").toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+
+      document.getElementById("screenerCountBadge").textContent = `${filtered.length} stocks`;
+
+      tbody.innerHTML = filtered.map(s => {
+        const isSelected = s.company_id === state.selectedTicker;
+        const pct = Number(s.change_pct || 0);
+        const isPos = pct >= 0;
+        const sig = s.signal || { verdict: "HOLD", type: "HOLD" };
+        let sigBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">HOLD</span>`;
+        if (sig.type === "BUY") {
+          sigBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${sig.verdict}</span>`;
+        } else if (sig.type === "SELL") {
+          sigBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">${sig.verdict}</span>`;
+        }
+
+        return `
+          <tr onclick="selectTicker('${s.company_id}')"
+            class="cursor-pointer transition-colors ${isSelected ? "bg-emerald-500/10" : "hover:bg-slate-800/50"}">
+            <td class="py-2.5 px-4">
+              <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full ${isSelected ? "bg-emerald-400" : "bg-slate-700"}"></span>
+                <div>
+                  <div class="font-bold text-slate-100">${s.company_id}</div>
+                  <div class="text-[10px] font-sans text-slate-500">${s.sector}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-200 tabular-nums">${formatINR(s.price)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums ${isPos ? "text-emerald-400" : "text-rose-400"}">
+              ${isPos ? "+" : ""}${pct.toFixed(2)}%
+            </td>
+            <td class="py-2.5 px-3 text-right text-slate-300 tabular-nums">${s.composite_score != null ? Number(s.composite_score).toFixed(1) : "--"}</td>
+            <td class="py-2.5 px-3 text-center">${sigBadge}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300 tabular-nums">${s.roe_pct != null ? Number(s.roe_pct).toFixed(1) + "%" : "--"}</td>
+            <td class="py-2.5 px-4 text-right text-slate-300 tabular-nums">${s.pe_ratio != null ? Number(s.pe_ratio).toFixed(1) + "x" : "--"}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function syncCalculatorInputs() {
+      const s = state.companyMap[state.selectedTicker];
+      if (!s || !s.price) return;
+      document.getElementById("calcEntry").value = Number(s.price).toFixed(2);
+      document.getElementById("calcStopLoss").value = (Number(s.price) * 0.978).toFixed(2);
+      recalculatePositionSize();
+    }
+
+    function recalculatePositionSize() {
+      const capital = parseFloat(document.getElementById("calcCapital").value) || 0;
+      const riskPct = parseFloat(document.getElementById("calcRiskPct").value) || 0;
+      const entry = parseFloat(document.getElementById("calcEntry").value) || 0;
+      const sl = parseFloat(document.getElementById("calcStopLoss").value) || 0;
+      const maxRiskAmt = capital * (riskPct / 100);
+      const riskPerShare = Math.abs(entry - sl);
+      const qty = riskPerShare > 0 && entry > 0 ? Math.floor(maxRiskAmt / riskPerShare) : 0;
+      document.getElementById("calcQtyOut").textContent = `${qty.toLocaleString("en-IN")} sh`;
+      document.getElementById("calcPosValueOut").textContent = formatINR(qty * entry);
+      document.getElementById("calcRiskAmtOut").textContent = `${formatINR(maxRiskAmt)} (${riskPct.toFixed(2)}%)`;
+    }
+
+    function setupCanvasDPI(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawLineSeries(ctx, data, idxToX, valToY, color, lineWidth) {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      data.forEach((d, i) => {
+        const x = idxToX(i);
+        const y = valToY(d);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function updateOHLCReadout() {
+      const data = state.series;
+      if (!data.length) return;
+      const idx = state.hoverIndex !== null && data[state.hoverIndex] ? state.hoverIndex : data.length - 1;
+      const bar = data[idx];
+      document.getElementById("readoutO").textContent = Number(bar.open).toFixed(2);
+      document.getElementById("readoutH").textContent = Number(bar.high).toFixed(2);
+      document.getElementById("readoutL").textContent = Number(bar.low).toFixed(2);
+      document.getElementById("readoutC").textContent = Number(bar.close).toFixed(2);
+      document.getElementById("readoutRSI").textContent = Number(bar.rsi || 50).toFixed(1);
+      document.getElementById("readoutMACD").textContent = (bar.macd >= 0 ? "+" : "") + Number(bar.macd || 0).toFixed(2);
+    }
+
+    function renderPriceChart() {
+      const canvas = document.getElementById("priceCanvas");
+      const { ctx, width, height } = setupCanvasDPI(canvas);
+      const data = state.series;
+      ctx.clearRect(0, 0, width, height);
+      if (!data.length) return;
+
+      const padLeft = 10, padRight = 64, padTop = 14, padBottom = 24;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      let minVal = Infinity, maxVal = -Infinity;
+      data.forEach(d => {
+        minVal = Math.min(minVal, d.low);
+        maxVal = Math.max(maxVal, d.high);
+        if (state.overlays.ema20) { minVal = Math.min(minVal, d.ema20); maxVal = Math.max(maxVal, d.ema20); }
+        if (state.overlays.ema50) { minVal = Math.min(minVal, d.ema50); maxVal = Math.max(maxVal, d.ema50); }
+        if (state.overlays.bb) { minVal = Math.min(minVal, d.bbLower); maxVal = Math.max(maxVal, d.bbUpper); }
+      });
+
+      const rangePad = (maxVal - minVal) * 0.08 || 1;
+      minVal -= rangePad;
+      maxVal += rangePad;
+
+      const yToPx = val => padTop + ((maxVal - val) / (maxVal - minVal)) * plotH;
+      const xStep = plotW / data.length;
+      const idxToX = idx => padLeft + idx * xStep + xStep * 0.5;
+
+      ctx.font = "11px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i <= 5; i++) {
+        const val = maxVal - (i / 5) * (maxVal - minVal);
+        const y = yToPx(val);
+        ctx.strokeStyle = "rgba(30, 41, 59, 0.65)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(val.toFixed(1), width - padRight + 8, y);
+      }
+
+      if (state.overlays.bb) {
+        ctx.beginPath();
+        data.forEach((d, i) => i === 0 ? ctx.moveTo(idxToX(i), yToPx(d.bbUpper)) : ctx.lineTo(idxToX(i), yToPx(d.bbUpper)));
+        for (let i = data.length - 1; i >= 0; i--) ctx.lineTo(idxToX(i), yToPx(data[i].bbLower));
+        ctx.closePath();
+        ctx.fillStyle = "rgba(99, 102, 241, 0.09)";
+        ctx.fill();
+      }
+
+      if (state.chartType === "area") {
+        const isBull = data[data.length - 1].close >= data[0].close;
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        grad.addColorStop(0, isBull ? "rgba(16, 185, 129, 0.30)" : "rgba(239, 68, 68, 0.30)");
+        grad.addColorStop(1, "rgba(12, 16, 24, 0.0)");
+        ctx.beginPath();
+        data.forEach((d, i) => i === 0 ? ctx.moveTo(idxToX(i), yToPx(d.close)) : ctx.lineTo(idxToX(i), yToPx(d.close)));
+        ctx.strokeStyle = isBull ? "#10b981" : "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineTo(idxToX(data.length - 1), padTop + plotH);
+        ctx.lineTo(idxToX(0), padTop + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      } else {
+        const candleW = Math.max(2.5, Math.min(11, xStep * 0.64));
+        data.forEach((d, i) => {
+          const x = idxToX(i);
+          const color = d.close >= d.open ? "#10b981" : "#ef4444";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, yToPx(d.high));
+          ctx.lineTo(x, yToPx(d.low));
+          ctx.stroke();
+          const yOpen = yToPx(d.open), yClose = yToPx(d.close);
+          ctx.fillStyle = color;
+          ctx.fillRect(x - candleW / 2, Math.min(yOpen, yClose), candleW, Math.max(1.5, Math.abs(yClose - yOpen)));
+        });
+      }
+
+      if (state.overlays.ema20) drawLineSeries(ctx, data, idxToX, d => yToPx(d.ema20), "#fbbf24", 1.6);
+      if (state.overlays.ema50) drawLineSeries(ctx, data, idxToX, d => yToPx(d.ema50), "#22d3ee", 1.6);
+
+      const latest = data[data.length - 1];
+      const latestY = yToPx(latest.close);
+      const isBullLatest = latest.close >= data[0].close;
+      ctx.fillStyle = isBullLatest ? "#10b981" : "#ef4444";
+      ctx.fillRect(width - padRight + 2, latestY - 9, padRight - 4, 18);
+      ctx.fillStyle = "#07090e";
+      ctx.font = "bold 10px 'JetBrains Mono', monospace";
+      ctx.fillText(latest.close.toFixed(1), width - padRight + 6, latestY);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      const labelStep = Math.max(1, Math.floor(data.length / 6));
+      for (let i = 0; i < data.length; i += labelStep) {
+        const dt = new Date(data[i].date);
+        const lbl = state.timeframe === "1D"
+          ? dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+        ctx.fillText(lbl, idxToX(i), height - 8);
+      }
+
+      if (state.hoverIndex !== null && data[state.hoverIndex]) {
+        const hx = idxToX(state.hoverIndex);
+        const hy = yToPx(data[state.hoverIndex].close);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop); ctx.lineTo(hx, padTop + plotH);
+        ctx.moveTo(padLeft, hy); ctx.lineTo(width - padRight, hy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function renderOscillatorChart() {
+      const canvas = document.getElementById("oscillatorCanvas");
+      const { ctx, width, height } = setupCanvasDPI(canvas);
+      const data = state.series;
+      ctx.clearRect(0, 0, width, height);
+      if (!data.length) return;
+
+      const padLeft = 10, padRight = 64, padTop = 8, padBottom = 10;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+      const xStep = plotW / data.length;
+      const idxToX = idx => padLeft + idx * xStep + xStep * 0.5;
+      const rsiToY = val => padTop + ((100 - val) / 100) * plotH;
+
+      [70, 50, 30].forEach(lvl => {
+        const y = rsiToY(lvl);
+        ctx.strokeStyle = lvl === 50 ? "rgba(51, 65, 85, 0.4)" : "rgba(148, 163, 184, 0.25)";
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(width - padRight, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px 'JetBrains Mono', monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(lvl.toString(), width - padRight + 8, y);
+      });
+
+      const maxMacd = Math.max(...data.map(d => Math.abs(d.macdHist || 0))) || 1;
+      const midY = padTop + plotH / 2;
+      const barW = Math.max(2, xStep * 0.55);
+      data.forEach((d, i) => {
+        const h = ((d.macdHist || 0) / maxMacd) * (plotH * 0.38);
+        ctx.fillStyle = h >= 0 ? "rgba(16, 185, 129, 0.35)" : "rgba(239, 68, 68, 0.35)";
+        ctx.fillRect(idxToX(i) - barW / 2, h >= 0 ? midY - h : midY, barW, Math.abs(h));
+      });
+
+      drawLineSeries(ctx, data, idxToX, d => rsiToY(d.rsi), "#c084fc", 1.7);
+    }
+
+    function renderAllCharts() {
+      renderPriceChart();
+      renderOscillatorChart();
+      updateOHLCReadout();
+    }
+
+    async function loadCompanies() {
+      const res = await fetch("/api/companies");
+      const data = await res.json();
+      state.companies = data.companies || [];
+      state.companyMap = {};
+      state.companies.forEach(c => { state.companyMap[c.company_id] = c; });
+      updateMarketBadge(data.market);
+      if (!state.companyMap[state.selectedTicker] && state.companies.length) {
+        state.selectedTicker = state.companies[0].company_id;
+      }
+      renderTickerPills();
+      renderWatchlistTable();
+    }
+
+    async function selectTicker(symbol) {
+      state.selectedTicker = symbol;
+      state.hoverIndex = null;
+      renderTickerPills();
+      renderOverviewHeader();
+      renderWatchlistTable();
+      syncCalculatorInputs();
+
+      const [detailRes, ohlcvRes] = await Promise.all([
+        fetch(`/api/companies/${symbol}`),
+        fetch(`/api/companies/${symbol}/ohlcv?tf=${state.timeframe}`)
+      ]);
+      if (detailRes.ok) {
+        state.selectedDetail = await detailRes.json();
+        renderDetailSidebar(state.selectedDetail);
+      }
+      if (ohlcvRes.ok) {
+        const ohlcv = await ohlcvRes.json();
+        state.series = ohlcv.bars || [];
+        renderAllCharts();
+      }
+      showToast(`Loaded ${symbol}`);
+    }
+
+    async function setTimeframe(tf) {
+      state.timeframe = tf;
+      state.hoverIndex = null;
+      document.querySelectorAll(".tf-btn").forEach(btn => {
+        btn.className = btn.dataset.tf === tf
+          ? "tf-btn px-2 py-1 text-xs font-mono rounded-md bg-slate-800 text-emerald-400 font-semibold shadow-sm transition"
+          : "tf-btn px-2 py-1 text-xs font-mono rounded-md text-slate-400 hover:text-white transition";
+      });
+      const res = await fetch(`/api/companies/${state.selectedTicker}/ohlcv?tf=${tf}`);
+      if (res.ok) {
+        const ohlcv = await res.json();
+        state.series = ohlcv.bars || [];
+        renderAllCharts();
+      }
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws/market`);
+      state.ws = ws;
+
+      ws.onmessage = event => {
+        const msg = JSON.parse(event.data);
+        if (msg.market) updateMarketBadge(msg.market);
+        if (msg.quotes) {
+          Object.entries(msg.quotes).forEach(([cid, q]) => {
+            if (state.companyMap[cid]) {
+              Object.assign(state.companyMap[cid], {
+                price: q.price,
+                prev_close: q.prev_close,
+                change: q.change,
+                change_pct: q.change_pct,
+                day_high: q.day_high,
+                day_low: q.day_low,
+                volume: q.volume,
+                price_source: q.source
+              });
+            }
+          });
+          renderTickerPills();
+          renderOverviewHeader();
+          renderWatchlistTable();
+          if (msg.type === "market_sync" && msg.live_count > 0) {
+            showToast(`Market synced (${msg.live_count} live NSE quotes)`);
+          }
+        }
+      };
+
+      ws.onclose = () => {
+        setTimeout(connectWebSocket, 5000);
+      };
+    }
+
+    // Event bindings
+    const searchInput = document.getElementById("tickerSearchInput");
+    const searchDropdown = document.getElementById("searchDropdown");
+    function updateSearchDropdown(query = "") {
+      const q = query.trim().toLowerCase();
+      const matches = state.companies.filter(s =>
+        s.company_id.toLowerCase().includes(q) ||
+        s.company_name.toLowerCase().includes(q) ||
+        (s.sector || "").toLowerCase().includes(q)
+      ).slice(0, 12);
+
+      searchDropdown.innerHTML = matches.length
+        ? matches.map(s => {
+            const chg = Number(s.change_pct || 0);
+            return `
+              <button type="button" onclick="selectTicker('${s.company_id}'); searchDropdown.classList.add('hidden'); searchInput.value='';"
+                class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center justify-between border-b border-slate-800/60 last:border-0 transition">
+                <div>
+                  <div class="text-xs font-mono font-bold text-white">${s.company_id}</div>
+                  <div class="text-[11px] text-slate-400 truncate max-w-[160px]">${s.company_name}</div>
+                </div>
+                <div class="text-right font-mono">
+                  <div class="text-xs text-slate-200">${formatINR(s.price)}</div>
+                  <div class="text-[10px] ${chg >= 0 ? "text-emerald-400" : "text-rose-400"}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</div>
+                </div>
+              </button>`;
+          }).join("")
+        : `<div class="p-3 text-xs text-slate-400 font-mono">No matching Nifty 100 symbols</div>`;
+    }
+
+    searchInput.addEventListener("focus", () => { updateSearchDropdown(searchInput.value); searchDropdown.classList.remove("hidden"); });
+    searchInput.addEventListener("input", e => { updateSearchDropdown(e.target.value); searchDropdown.classList.remove("hidden"); });
+    document.addEventListener("click", e => {
+      if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) searchDropdown.classList.add("hidden");
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); searchInput.focus(); }
+    });
+
+    document.querySelectorAll(".tf-btn").forEach(btn => btn.addEventListener("click", () => setTimeframe(btn.dataset.tf)));
+    document.getElementById("btnChartCandle").addEventListener("click", () => { state.chartType = "candle"; renderPriceChart(); });
+    document.getElementById("btnChartArea").addEventListener("click", () => { state.chartType = "area"; renderPriceChart(); });
+    document.getElementById("toggleEMA20").addEventListener("click", function() { state.overlays.ema20 = !state.overlays.ema20; renderPriceChart(); });
+    document.getElementById("toggleEMA50").addEventListener("click", function() { state.overlays.ema50 = !state.overlays.ema50; renderPriceChart(); });
+    document.getElementById("toggleBB").addEventListener("click", function() { state.overlays.bb = !state.overlays.bb; renderPriceChart(); });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.screenerFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = b.dataset.filter === state.screenerFilter
+            ? "filter-btn px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800 text-white transition"
+            : "filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-400 hover:text-white transition";
+        });
+        renderWatchlistTable();
+      });
+    });
+
+    document.getElementById("tableSearchInput").addEventListener("input", e => {
+      state.tableQuery = e.target.value;
+      renderWatchlistTable();
+    });
+
+    ["calcCapital", "calcRiskPct", "calcEntry", "calcStopLoss"].forEach(id => {
+      document.getElementById(id).addEventListener("input", recalculatePositionSize);
+    });
+    document.getElementById("syncCalcPriceBtn").addEventListener("click", () => {
+      syncCalculatorInputs();
+      showToast("Entry & Stop-Loss synced to LTP");
+    });
+
+    document.getElementById("manualRefreshBtn").addEventListener("click", async () => {
+      showToast("Syncing live NSE quotes...");
+      const res = await fetch("/api/market/refresh", { method: "POST" });
+      if (res.ok) {
+        const info = await res.json();
+        await loadCompanies();
+        renderOverviewHeader();
+        showToast(`Synced ${info.live_count} live quotes at ${info.synced_at}`);
+      }
+    });
+
+    function attachCanvasCrosshair(canvasEl) {
+      const handleMove = clientX => {
+        const rect = canvasEl.getBoundingClientRect();
+        const plotW = rect.width - 74;
+        const relX = clientX - rect.left - 10;
+        state.hoverIndex = (relX < 0 || relX > plotW || !state.series.length)
+          ? null
+          : Math.min(state.series.length - 1, Math.max(0, Math.floor((relX / plotW) * state.series.length)));
+        renderAllCharts();
+      };
+      canvasEl.addEventListener("mousemove", e => handleMove(e.clientX));
+      canvasEl.addEventListener("mouseleave", () => { state.hoverIndex = null; renderAllCharts(); });
+    }
+    attachCanvasCrosshair(document.getElementById("priceCanvas"));
+    attachCanvasCrosshair(document.getElementById("oscillatorCanvas"));
+
+    function updateLiveClock() {
+      document.getElementById("liveClock").textContent =
+        new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: false }) + " IST";
+    }
+    window.addEventListener("resize", renderAllCharts);
+
+    state.activePage = "home";
+
+    function fmtNum(v, suffix = "") {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "--";
+      return Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }) + suffix;
+    }
+
+    async function switchPage(page) {
+      state.activePage = page;
+      document.querySelectorAll(".page-tab").forEach(btn => {
+        btn.className = btn.dataset.page === page
+          ? "page-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-emerald-400 border border-emerald-500/30 whitespace-nowrap transition"
+          : "page-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white whitespace-nowrap transition";
+      });
+      document.querySelectorAll(".page-view").forEach(v => v.classList.add("hidden"));
+      const view = document.getElementById(`page-${page}`);
+      if (view) view.classList.remove("hidden");
+      await loadActivePageData();
+    }
+
+    async function loadActivePageData() {
+      const p = state.activePage;
+      const sym = state.selectedTicker;
+      if (p === "home") {
+        renderAllCharts();
+      } else if (p === "profile") {
+        renderProfilePage(state.selectedDetail);
+      } else if (p === "screener") {
+        await loadFullScreener();
+      } else if (p === "peers") {
+        await loadPeersPage(sym);
+      } else if (p === "trends") {
+        await loadTrendsPage(sym);
+      } else if (p === "sectors") {
+        await loadSectorsPage();
+      } else if (p === "capital") {
+        await loadCapitalPage(sym);
+      } else if (p === "reports") {
+        await loadReportsPage(sym);
+      }
+    }
+
+    function renderProfilePage(detail) {
+      if (!detail) return;
+      document.getElementById("profileAbout").textContent = detail.about || "No company description available.";
+      const lr = detail.latest_ratios || {};
+      const mc = detail.market_cap || {};
+      const cards = [
+        ["Sector", detail.sector || "--"],
+        ["Sub-Sector", detail.sub_sector || "--"],
+        ["Index Weight", detail.index_weight_pct != null ? `${detail.index_weight_pct}%` : "--"],
+        ["Website", detail.website ? `<a href="${detail.website}" target="_blank" class="text-emerald-400 underline">Visit</a>` : "--"],
+        ["ROE", fmtNum(lr.return_on_equity_pct, "%")],
+        ["OPM", fmtNum(lr.operating_profit_margin_pct, "%")],
+        ["P/E Ratio", fmtNum(mc.pe_ratio, "x")],
+        ["Div Yield", fmtNum(mc.dividend_yield_pct, "%")],
+      ];
+      document.getElementById("profileMetaGrid").innerHTML = cards.map(([k, v]) => `
+        <div class="bg-obsidian-950/80 border border-slate-800 rounded-lg p-3">
+          <span class="block text-[10px] font-mono uppercase text-slate-500">${k}</span>
+          <span class="text-xs font-mono text-slate-200 mt-0.5 block">${v}</span>
+        </div>
+      `).join("");
+      const pl = detail.financials_recent || [];
+      document.getElementById("profilePLBody").innerHTML = pl.map(r => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2 px-3 text-white font-semibold">${r.year}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.sales)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.operating_profit)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.opm_percentage, "%")}</td>
+          <td class="py-2 px-3 text-right text-emerald-400">${fmtNum(r.net_profit)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.eps)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadFullScreener(preset = null) {
+      const url = preset ? `/api/screener?preset=${encodeURIComponent(preset)}` : "/api/screener";
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      const presets = data.presets || [];
+      document.getElementById("screenerPresetButtons").innerHTML = [
+        `<button onclick="loadFullScreener(null)" class="px-2.5 py-1 text-xs font-mono rounded ${!preset ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-obsidian-950 text-slate-400 border border-slate-800"}">All</button>`,
+        ...presets.map(pr => `<button onclick="loadFullScreener('${pr}')" class="px-2.5 py-1 text-xs font-mono rounded ${preset === pr ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-obsidian-950 text-slate-400 border border-slate-800 hover:text-white"}">${pr}</button>`)
+      ].join("");
+
+      document.getElementById("fullScreenerBody").innerHTML = (data.results || []).map(r => `
+        <tr onclick="selectTicker('${r.company_id}'); switchPage('home');" class="cursor-pointer hover:bg-slate-800/40">
+          <td class="py-2 px-3 font-bold text-white">${r.company_id}</td>
+          <td class="py-2 px-3 text-slate-400">${r.broad_sector || "--"}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.return_on_equity_pct, "%")}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.debt_to_equity)}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.operating_profit_margin_pct, "%")}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.revenue_cagr_5yr, "%")}</td>
+          <td class="py-2 px-3 text-right">${fmtNum(r.free_cash_flow_cr)}</td>
+          <td class="py-2 px-3 text-right font-bold text-emerald-400">${fmtNum(r.composite_quality_score)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadPeersPage(sym) {
+      const res = await fetch(`/api/peers/${sym}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById("peerGroupTitle").textContent = data.peer_group || sym;
+      document.getElementById("peersTableBody").innerHTML = (data.peers || []).map(p => `
+        <tr onclick="selectTicker('${p.company_id}')" class="cursor-pointer ${p.company_id === sym ? "bg-emerald-500/10" : "hover:bg-slate-800/40"}">
+          <td class="py-2.5 px-3 font-bold text-white">${p.company_id}</td>
+          <td class="py-2.5 px-3 text-right">${formatINR(p.price)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.market_cap_crore)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.pe_ratio, "x")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.pb_ratio, "x")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.roe_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.roce_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(p.opm_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-emerald-400">${fmtNum(p.composite_score)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadTrendsPage(sym) {
+      const res = await fetch(`/api/trends/${sym}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const pl = data.profitandloss || [];
+      const bsMap = Object.fromEntries((data.balancesheet || []).map(r => [r.year, r]));
+      const cfMap = Object.fromEntries((data.cashflow || []).map(r => [r.year, r]));
+
+      document.getElementById("trendsTableBody").innerHTML = [...pl].reverse().map(r => {
+        const cf = cfMap[r.year] || {};
+        const bs = bsMap[r.year] || {};
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-bold text-white">${r.year}</td>
+            <td class="py-2 px-3 text-right">${fmtNum(r.sales)}</td>
+            <td class="py-2 px-3 text-right">${fmtNum(r.operating_profit)}</td>
+            <td class="py-2 px-3 text-right">${fmtNum(r.opm_percentage, "%")}</td>
+            <td class="py-2 px-3 text-right text-emerald-400">${fmtNum(r.net_profit)}</td>
+            <td class="py-2 px-3 text-right text-cyan-400">${fmtNum(cf.operating_activity)}</td>
+            <td class="py-2 px-3 text-right">${fmtNum(bs.total_assets)}</td>
+          </tr>`;
+      }).join("");
+
+      const canvas = document.getElementById("trendsCanvas");
+      const { ctx, width, height } = setupCanvasDPI(canvas);
+      ctx.clearRect(0, 0, width, height);
+      if (!pl.length) return;
+      const maxVal = Math.max(...pl.map(d => Math.max(d.sales || 0, d.net_profit || 0))) || 1;
+      const padL = 16, padR = 16, padT = 16, padB = 26;
+      const plotW = width - padL - padR, plotH = height - padT - padB;
+      const step = plotW / pl.length;
+      const bw = Math.max(6, step * 0.34);
+      pl.forEach((d, i) => {
+        const x = padL + i * step + step * 0.5;
+        const hSales = ((d.sales || 0) / maxVal) * plotH;
+        const hPat = ((Math.max(0, d.net_profit || 0)) / maxVal) * plotH;
+        ctx.fillStyle = "rgba(34, 211, 238, 0.45)";
+        ctx.fillRect(x - bw - 1, padT + plotH - hSales, bw, hSales);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.85)";
+        ctx.fillRect(x + 1, padT + plotH - hPat, bw, hPat);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(d.year), x, height - 8);
+      });
+    }
+
+    async function loadSectorsPage() {
+      const res = await fetch("/api/sectors");
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById("sectorsTableBody").innerHTML = (data.sectors || []).map(s => `
+        <tr onclick="state.tableQuery='${s.broad_sector}'; switchPage('home'); renderWatchlistTable();" class="cursor-pointer hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-bold text-white">${s.broad_sector}</td>
+          <td class="py-2.5 px-3 text-right">${s.company_count}</td>
+          <td class="py-2.5 px-3 text-right text-cyan-400">${fmtNum(s.total_weight_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(s.total_mcap_crore)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(s.avg_roe_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(s.avg_pe_ratio, "x")}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-emerald-400">${fmtNum(s.avg_quality_score)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadCapitalPage(sym) {
+      const res = await fetch(`/api/capital/${sym}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById("capitalTableBody").innerHTML = [...(data.history || [])].reverse().map(r => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-bold text-white">${r.year}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.cash_from_operations_cr)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.capex_cr)}</td>
+          <td class="py-2.5 px-3 text-right text-emerald-400">${fmtNum(r.free_cash_flow_cr)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.fcf_conversion_rate_pct, "%")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.debt_to_equity)}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.interest_coverage, "x")}</td>
+          <td class="py-2.5 px-3 text-right">${fmtNum(r.dividend_payout_ratio_pct, "%")}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadReportsPage(sym) {
+      const res = await fetch(`/api/reports/${sym}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const docs = data.annual_reports || [];
+      document.getElementById("annualReportsList").innerHTML = docs.length
+        ? docs.map(d => `
+          <div class="flex items-center justify-between px-3 py-2 rounded bg-obsidian-950 border border-slate-800">
+            <span class="text-slate-200">${sym} Annual Report (${d.year})</span>
+            <a href="${d.annual_report_url}" target="_blank" class="text-emerald-400 hover:underline">Open PDF / Link</a>
+          </div>`).join("")
+        : `<div class="text-slate-500">No annual report links stored for ${sym}.</div>`;
+
+      const outs = data.generated_outputs || [];
+      document.getElementById("generatedOutputsList").innerHTML = outs.length
+        ? outs.map(o => `
+          <div class="flex items-center justify-between px-3 py-2 rounded bg-obsidian-950 border border-slate-800">
+            <span class="text-slate-200">${o.name}</span>
+            <span class="text-slate-400">${o.size_kb} KB</span>
+          </div>`).join("")
+        : `<div class="text-slate-500">No generated output files found.</div>`;
+    }
+
+    document.querySelectorAll(".page-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+    });
+
+    const _origSelectTicker = selectTicker;
+    selectTicker = async function(symbol) {
+      await _origSelectTicker(symbol);
+      if (state.activePage !== "home") {
+        await loadActivePageData();
+      }
+    };
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/login";
+    });
+
+    window.onload = async function() {
+      const meRes = await fetch("/api/auth/me");
+      if (meRes.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      if (meRes.ok) {
+        const me = await meRes.json();
+        document.getElementById("userDisplayName").textContent = me.user.full_name || me.user.email;
+      }
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      await loadCompanies();
+      await selectTicker(state.selectedTicker);
+      connectWebSocket();
+    };
+  </script>
+</body>
+</html>
