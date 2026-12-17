@@ -25,21 +25,20 @@ def cagr(start: float, end: float, periods: int) -> Optional[float]:
         CAGR in percentage terms, or None when inputs are invalid.
     """
 
-    if periods <= 0:
-        return None
-    if start == 0:
+    if periods <= 0 or start is None or end is None:
         return None
 
     start_f = float(start)
     end_f = float(end)
 
-    ratio = end_f / start_f
-
-    # Edge case: negative ratio means start and end have opposite signs.
-    # CAGR is undefined for mixed-sign windows (would yield complex numbers).
-    if ratio < 0:
+    if math.isnan(start_f) or math.isnan(end_f) or math.isinf(start_f) or math.isinf(end_f):
         return None
 
+    # CAGR is only well-defined when both start and end values are strictly positive.
+    if start_f <= 0 or end_f <= 0:
+        return None
+
+    ratio = end_f / start_f
     growth_factor = ratio ** (1.0 / float(periods))
 
     # Keep deterministic equality for unit tests.
@@ -139,11 +138,17 @@ def eps_cagr(
     if periods <= 0:
         return None, None
 
-    if eps_start == 0:
-        return None, EPS_ZERO_BASE
+    if eps_start is None or eps_end is None:
+        return None, EPS_INSUFFICIENT
 
     start_f = float(eps_start)
     end_f = float(eps_end)
+
+    if math.isnan(start_f) or math.isnan(end_f) or math.isinf(start_f) or math.isinf(end_f):
+        return None, EPS_INSUFFICIENT
+
+    if start_f == 0:
+        return None, EPS_ZERO_BASE
 
     start_pos = start_f > 0
     end_pos = end_f > 0

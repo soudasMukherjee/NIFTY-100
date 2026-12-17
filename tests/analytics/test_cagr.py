@@ -54,11 +54,10 @@ def test_revenue_cagr_windows_returns_none_for_10_when_not_enough():
     assert out[10] is None
 
 
-def test_pat_cagr_windows_negative_start_returns_valid_cagr():
-    # CAGR works with negative start too mathematically (no guard except start==0).
-    # start=-100 end=-121 periods=2 => (-121/-100)=1.21 => 10%
+def test_pat_cagr_windows_non_positive_returns_none():
+    # CAGR is undefined when start or end is <= 0.
     pats = [-100.0, -110.0, -121.0, -133.1, -146.41]
     out = pat_cagr_windows(pats)
-    assert out[3] == 10.0
-    assert out[5] == 10.0
+    assert out[3] is None
+    assert out[5] is None
 

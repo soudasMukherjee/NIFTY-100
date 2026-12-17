@@ -6,11 +6,8 @@ from pathlib import Path
 import pandas as pd
 
 from src.analytics.cagr import (
-    eps_cagr_windows,
-    free_cash_flow_cagr,
-    free_cash_flow_cagr_windows,
-    pat_cagr_windows,
-    revenue_cagr_windows,
+    cagr,
+    eps_cagr,
 )
 from src.analytics.ratio_engine import composite_quality_score_v2
 from src.analytics.ratios import (
@@ -40,9 +37,33 @@ def _safe_float(x):
     if x is None:
         return None
     try:
-        return float(x)
+        v = float(x)
+        if pd.isna(v):
+            return None
+        return v
     except Exception:
         return None
+
+
+def _year_window_cagr(series_by_year: dict[int, float | None], end_year: int, window_years: int) -> float | None:
+    """Compute CAGR for `window_years` ending at `end_year` using only `end_year` and earlier."""
+    start_year = end_year - (window_years - 1)
+    start_val = series_by_year.get(start_year)
+    end_val = series_by_year.get(end_year)
+    if start_val is None or end_val is None:
+        return None
+    return cagr(start=start_val, end=end_val, periods=window_years - 1)
+
+
+def _year_window_eps_cagr(eps_by_year: dict[int, float | None], end_year: int, window_years: int) -> float | None:
+    """Compute EPS CAGR for `window_years` ending at `end_year` using only `end_year` and earlier."""
+    start_year = end_year - (window_years - 1)
+    start_val = eps_by_year.get(start_year)
+    end_val = eps_by_year.get(end_year)
+    if start_val is None or end_val is None:
+        return None
+    val, _flag = eps_cagr(eps_start=start_val, eps_end=end_val, periods=window_years - 1)
+    return val
 
 
 def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
@@ -55,7 +76,11 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON")
 
-    companies = pd.read_sql_query("SELECT company_id FROM companies", conn)
+    companies = pd.read_sql_query("SELECT company_id, roce_percentage FROM companies", conn)
+    roce_stated_map = {
+        r["company_id"]: _safe_float(r["roce_percentage"])
+        for _, r in companies.iterrows()
+    }
     pl = pd.read_sql_query(
         """
         SELECT company_id, year, period_type, sales, operating_profit, net_profit,
@@ -92,10 +117,6 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
     )
     conn.close()
 
-    # Separate connection for any additional reads (e.g. company-level roce_percentage)
-    conn2 = sqlite3.connect(db_path)
-    conn2.execute("PRAGMA foreign_keys = ON")
-
     ratios_rows: list[dict] = []
 
 
@@ -116,65 +137,49 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
         )
         df = df.sort_values("year")
 
-        sales_seq = (
-            pl_all[(pl_all["company_id"] == cid) & (pl_all["period_type"] == "ANNUAL")]
-            .sort_values("year")["sales"]
-            .tolist()
-        )
-        pat_seq = (
-            pl_all[(pl_all["company_id"] == cid) & (pl_all["period_type"] == "ANNUAL")]
-            .sort_values("year")["net_profit"]
-            .tolist()
-        )
-        eps_seq = (
-            pl_all[(pl_all["company_id"] == cid) & (pl_all["period_type"] == "ANNUAL")]
-            .sort_values("year")["eps"]
-            .tolist()
-        )
-        cfo_seq = cf_c.sort_values("year")["operating_activity"].tolist()
-        investing_seq = cf_c.sort_values("year")["investing_activity"].tolist()
+        sales_by_year = {
+            int(r["year"]): _safe_float(r["sales"])
+            for _, r in pl_c.iterrows()
+        }
+        pat_by_year = {
+            int(r["year"]): _safe_float(r["net_profit"])
+            for _, r in pl_c.iterrows()
+        }
+        eps_by_year = {
+            int(r["year"]): _safe_float(r["eps"])
+            for _, r in pl_c.iterrows()
+        }
+        fcf_by_year: dict[int, float | None] = {}
+        for _, r in cf_c.iterrows():
+            yr = int(r["year"])
+            cfo_v = _safe_float(r["operating_activity"])
+            inv_v = _safe_float(r["investing_activity"])
+            fcf_by_year[yr] = (cfo_v + inv_v) if (cfo_v is not None and inv_v is not None) else None
 
-        # Build FCF sequence: FCF = operating_activity + investing_activity (per year)
-        fcf_seq = None
-        if len(cfo_seq) == len(investing_seq):
-            fcf_seq = [float(cfo) + float(inv) for cfo, inv in zip(cfo_seq, investing_seq)]
+        cfo_by_year = {
+            int(r["year"]): _safe_float(r["operating_activity"])
+            for _, r in cf_c.iterrows()
+        }
 
-        cagr_revenue_windows = None
-        cagr_pat_windows = None
-        cagr_eps_windows = None
-        cagr_revenue_5yr = None
-        cagr_revenue_3yr = None
-        cagr_pat_5yr = None
-        cagr_eps_5yr = None
-        cagr_fcf_5yr = None
-        if len(sales_seq) >= 5 and len(pat_seq) >= 5 and len(eps_seq) >= 5:
-            # These helpers may return None for invalid windows.
-            rev_windows = revenue_cagr_windows(revenues=sales_seq)
-            cagr_revenue_5yr = rev_windows.get(5) if rev_windows else None
-            cagr_revenue_3yr = rev_windows.get(3) if rev_windows else None
-            pat_windows = pat_cagr_windows(pats=pat_seq)
-            cagr_pat_5yr = pat_windows.get(5) if pat_windows else None
-            eps_windows = eps_cagr_windows(eps_by_year=eps_seq)
-            cagr_eps_5yr = eps_windows.get(5)[0] if eps_windows and eps_windows.get(5) else None
-            if fcf_seq is not None and len(fcf_seq) >= 5:
-                fcf_windows = free_cash_flow_cagr_windows(fcf_values=fcf_seq)
-                cagr_fcf_5yr = fcf_windows.get(5) if fcf_windows else None
-        elif len(sales_seq) >= 3:
-            # At least 3 years — compute 3yr CAGR
-            rev_windows = revenue_cagr_windows(revenues=sales_seq)
-            cagr_revenue_3yr = rev_windows.get(3) if rev_windows else None
+        roce_stated = roce_stated_map.get(cid)
 
-        cfo_quality = None
-        if len(cfo_seq) >= 5 and len(pat_seq) >= 5:
-            cfo_quality = cfo_quality_score(
-                cfo_by_year=cfo_seq,
-                pat_by_year=pat_seq,
-                years=5,
-            )
-
-        # Compute per-row and reuse already computed window stats when possible.
+        # Compute per-row strictly using `year` and earlier.
         for _, row in df.iterrows():
             year = int(row["year"])
+
+            cagr_revenue_3yr = _year_window_cagr(sales_by_year, year, 3)
+            cagr_revenue_5yr = _year_window_cagr(sales_by_year, year, 5)
+            cagr_pat_5yr = _year_window_cagr(pat_by_year, year, 5)
+            cagr_eps_5yr = _year_window_eps_cagr(eps_by_year, year, 5)
+            cagr_fcf_5yr = _year_window_cagr(fcf_by_year, year, 5)
+
+            cfo_hist = [cfo_by_year[y] for y in sorted(cfo_by_year) if y <= year and cfo_by_year[y] is not None]
+            pat_hist = [pat_by_year[y] for y in sorted(pat_by_year) if y <= year and pat_by_year[y] is not None]
+            cfo_quality = (
+                cfo_quality_score(cfo_by_year=cfo_hist, pat_by_year=pat_hist, years=5)
+                if len(cfo_hist) >= 5 and len(pat_hist) >= 5
+                else None
+            )
 
             sales = _safe_float(row.get("sales"))
             operating_profit = _safe_float(row.get("operating_profit"))
@@ -217,14 +222,6 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
             # ---- ROCE edge-case logging (computed vs precomputed) ----
             # Computed ROCE uses EBIT as operating_profit.
             # Precomputed/stated ROCE comes from companies.roce_percentage.
-            try:
-                stated_row = pd.read_sql_query(
-                    "SELECT roce_percentage FROM companies WHERE company_id = ?", conn2, params=[cid]
-                )
-                roce_stated = None if stated_row.empty else _safe_float(stated_row.iloc[0].get("roce_percentage"))
-            except Exception:
-                roce_stated = None
-
             roce_computed = None
             if roce_stated is not None:
                 if operating_profit is not None:
