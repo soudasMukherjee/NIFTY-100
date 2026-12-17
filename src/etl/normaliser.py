@@ -182,3 +182,19 @@ def is_balance_sheet_scale_valid(
                 )
 
     return True, None
+
+
+def normalize_header_percentage(value, *, peer_pct=None) -> float | None:
+    """Convert a decimal-fraction return metric (e.g. 0.52) to percentage (52.0).
+
+    Only scales values strictly inside (0, 1.0) when the companion return metric
+    (`peer_pct`, e.g. ROCE vs ROE) is on the 0-100 percentage scale (>= 10.0), so
+    genuinely low percentage companies (e.g. 1.05% ROE with 3.28% ROCE) stay untouched.
+    """
+    val = _finite_float(value)
+    if val is None:
+        return None
+    peer = _finite_float(peer_pct)
+    if 0 < abs(val) < 1.0 and (peer is None or abs(peer) >= 10.0):
+        return round(val * 100.0, 4)
+    return val

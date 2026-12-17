@@ -32,6 +32,7 @@ from normaliser import (
     normalize_ticker,
     parse_horizon_metric,
     is_balance_sheet_scale_valid,
+    normalize_header_percentage,
     NormalisationError,
 )
 
@@ -78,11 +79,15 @@ def load_companies(conn) -> LoadResult:
             res.rows_rejected += 1
             res.rejection_reasons.append(f"row id={r['id']!r}: {e}")
             continue
+        raw_roce = r.get("roce_percentage")
+        raw_roe = r.get("roe_percentage")
+        roce_val = normalize_header_percentage(raw_roce, peer_pct=raw_roe)
+        roe_val = normalize_header_percentage(raw_roe, peer_pct=raw_roce)
         rows.append((
             cid, r["company_name"], r.get("company_logo"), r.get("chart_link"),
             r.get("about_company"), r.get("website"), r.get("nse_profile"),
             r.get("bse_profile"), r.get("face_value"), r.get("book_value"),
-            r.get("roce_percentage"), r.get("roe_percentage"),
+            roce_val, roe_val,
         ))
 
     conn.executemany(

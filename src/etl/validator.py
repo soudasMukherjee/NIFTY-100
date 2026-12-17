@@ -313,6 +313,22 @@ def run_all_rules() -> list[DQFailure]:
                                        "Market cap / P/E / P/B valuation ratios disagree (>10%)",
                                        cid, yr, "; ".join(mismatches)))
 
+    # ---------------------------------------------------------------
+    # DQ-19  Fraction vs percent mix-up in companies ROE / ROCE
+    # ---------------------------------------------------------------
+    rows = conn.execute("""
+        SELECT company_id, roce_percentage, roe_percentage
+        FROM companies
+        WHERE (roe_percentage IS NOT NULL AND ABS(roe_percentage) > 0 AND ABS(roe_percentage) < 1.0
+               AND (roce_percentage IS NULL OR ABS(roce_percentage) >= 10.0))
+           OR (roce_percentage IS NOT NULL AND ABS(roce_percentage) > 0 AND ABS(roce_percentage) < 1.0
+               AND (roe_percentage IS NULL OR ABS(roe_percentage) >= 10.0))
+    """).fetchall()
+    for cid, roce, roe in rows:
+        failures.append(DQFailure("DQ-19", "CRITICAL", "companies",
+                                   "Header ROE/ROCE appears to be a decimal fraction rather than percent",
+                                   cid, None, f"roce={roce}, roe={roe}"))
+
     conn.close()
     return failures
 
