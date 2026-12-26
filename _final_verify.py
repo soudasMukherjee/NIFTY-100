@@ -1,7 +1,8 @@
 import sqlite3
 from pathlib import Path
 
-DB = Path("c:/nifty100_sprint1/nifty100.db")
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / "nifty100.db"
 conn = sqlite3.connect(str(DB))
 cur = conn.cursor()
 
@@ -22,7 +23,7 @@ for cid in ("ATGL", "SBIN"):
 print("\n== valuation summary flag distribution ==")
 import pandas as pd
 try:
-    v = pd.read_excel("c:/nifty100_sprint1/output/valuation_summary.xlsx")
+    v = pd.read_excel(ROOT / "output" / "valuation_summary.xlsx")
     print("  columns:", list(v.columns))
     print("  rows:", len(v))
     print("  flag counts:", v["flag"].value_counts().to_dict())

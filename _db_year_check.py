@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-DB = Path("c:/nifty100_sprint1/nifty100.db")
+DB = Path(__file__).resolve().parent / "nifty100.db"
 conn = sqlite3.connect(str(DB))
 cur = conn.cursor()
 

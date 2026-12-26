@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: nifty100-financial-intelligence
+    runtime: docker
+    plan: free
+    envVars:
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false

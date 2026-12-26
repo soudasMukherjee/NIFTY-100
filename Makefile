@@ -13,7 +13,7 @@ report: load validate
 	@echo "load_audit.csv and validation_failures.csv regenerated in output/"
 
 dashboard:
-	streamlit run app.py
+	uvicorn src.api.main:app --reload --port 8000
 
 api:
 	uvicorn src.api.main:app --reload --port 8000
