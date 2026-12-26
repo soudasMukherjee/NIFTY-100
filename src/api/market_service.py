@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import shutil
 import sqlite3
 from datetime import datetime, time, timedelta
 from pathlib import Path
@@ -17,7 +19,26 @@ logger = logging.getLogger(__name__)
 
 IST = ZoneInfo("Asia/Kolkata")
 ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "nifty100.db"
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else ROOT / "nifty100.db"
+
+
+def ensure_db_ready(db_path: Path = DB_PATH) -> Path:
+    """Ensure SQLite database exists at a writable path (copies/builds into /tmp on Vercel)."""
+    if db_path.exists():
+        return db_path
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    bundled = ROOT / "nifty100.db"
+    if bundled.exists() and bundled != db_path:
+        shutil.copy2(bundled, db_path)
+        return db_path
+    from src.etl import loader
+    from src.etl.financial_ratios_populator import populate_financial_ratios
+
+    loader.DB_PATH = db_path
+    loader.OUTPUT_DIR = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
+    loader.run_full_load()
+    populate_financial_ratios(db_path)
+    return db_path
 
 # NSE Trading Hours (IST)
 PRE_OPEN_START = time(9, 0)

@@ -19,7 +19,7 @@ import httpx
 from fastapi import HTTPException, Request, Response
 
 ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "nifty100.db"
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else ROOT / "nifty100.db"
 SESSION_COOKIE = "qp_session"
 SESSION_TTL_SECONDS = 7 * 24 * 3600
 
