@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-DB_PATH = Path(__file__).resolve().parents[2] / "nifty100.db"
+_ROOT = Path(__file__).resolve().parents[2]
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else _ROOT / "nifty100.db"
 
 
 def init_user_data_tables(db_path: Path = DB_PATH) -> None:

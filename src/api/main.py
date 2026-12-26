@@ -39,7 +39,7 @@ from src.api.auth import (
     register_local_user,
     set_session_cookie,
 )
-from src.api.market_service import DB_PATH, LiveMarketService, get_market_status
+from src.api.market_service import DB_PATH, LiveMarketService, ensure_db_ready, get_market_status
 from src.api.platform_routes import bind_market_service, router as platform_router
 from src.api.user_data import init_user_data_tables
 from src.etl.normaliser import normalize_report_url
@@ -120,6 +120,7 @@ def _compute_pillar_scores(row: dict[str, Any], company_row: dict[str, Any]) -> 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    ensure_db_ready(DB_PATH)
     init_auth_db(DB_PATH)
     init_user_data_tables(DB_PATH)
     task = asyncio.create_task(market_service.scheduler_loop())
