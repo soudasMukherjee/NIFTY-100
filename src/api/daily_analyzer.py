@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,7 @@ from src.api.market_service import DB_PATH, to_yf_symbol
 logger = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_DIR = ROOT / "output"
+OUTPUT_DIR = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
 
 
 def default_yesterday_ist() -> str:
@@ -223,6 +224,7 @@ def run_daily_analysis(as_of: Optional[str] = None, db_path: Path = DB_PATH) -> 
 
 def run_full_eod_reanalysis(as_of: Optional[str] = None, db_path: Path = DB_PATH) -> dict[str, Any]:
     """Full end-of-day reanalysis: prices, FY fundamentals, ratios, composite scores, pros/cons, and daily brief."""
+    from src.analytics.peer import export_peer_percentile_rankings
     from src.api.sync_fundamentals import sync_all_annual_fundamentals
     from src.etl.composite_score_export import export_composite_scores_csv
     from src.etl.financial_ratios_populator import populate_financial_ratios
@@ -232,6 +234,7 @@ def run_full_eod_reanalysis(as_of: Optional[str] = None, db_path: Path = DB_PATH
     prices_synced = collect_missing_prices_as_of(target, db_path)
     fundamentals_synced = sync_all_annual_fundamentals(db_path)
     populate_financial_ratios(db_path)
+    export_peer_percentile_rankings(db_path=db_path, out_dir=OUTPUT_DIR)
     export_composite_scores_csv(db_path, OUTPUT_DIR)
     run_generator(db_path, OUTPUT_DIR)
     report = analyze_as_of(target, db_path)

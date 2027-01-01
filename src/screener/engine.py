@@ -105,42 +105,61 @@ class ScreenerEngine:
             self.conn = None
 
     def _load_ratios_data(self) -> pd.DataFrame:
-        """Load financial_ratios with latest year per company."""
+        """Load latest non-null financial_ratios values per company across fiscal years."""
         conn = self._get_connection()
-        query = """
+        fr_metric_cols = [
+            "net_profit_margin_pct",
+            "operating_profit_margin_pct",
+            "return_on_equity_pct",
+            "debt_to_equity",
+            "interest_coverage",
+            "asset_turnover",
+            "free_cash_flow_cr",
+            "fcf_conversion_rate_pct",
+            "cash_from_operations_cr",
+            "capex_cr",
+            "earnings_per_share",
+            "book_value_per_share",
+            "dividend_payout_ratio_pct",
+            "total_debt_cr",
+            "revenue_cagr_3yr",
+            "de_yoy_change_pct",
+            "revenue_cagr_5yr",
+            "pat_cagr_5yr",
+            "eps_cagr_5yr",
+            "composite_quality_score",
+        ]
+        query = f"""
             SELECT
                 fr.company_id,
                 fr.year,
-                fr.net_profit_margin_pct,
-                fr.operating_profit_margin_pct,
-                fr.return_on_equity_pct,
-                fr.debt_to_equity,
-                fr.interest_coverage,
-                fr.asset_turnover,
-                fr.free_cash_flow_cr,
-                fr.fcf_conversion_rate_pct,
-                fr.cash_from_operations_cr,
-                fr.capex_cr,
-                fr.earnings_per_share,
-                fr.book_value_per_share,
-                fr.dividend_payout_ratio_pct,
-                fr.total_debt_cr,
-                fr.revenue_cagr_3yr,
-                fr.de_yoy_change_pct,
-                fr.revenue_cagr_5yr,
-                fr.pat_cagr_5yr,
-                fr.eps_cagr_5yr,
-                fr.composite_quality_score,
+                {', '.join(f'fr.{c}' for c in fr_metric_cols)},
                 s.broad_sector
             FROM financial_ratios fr
             LEFT JOIN sectors s ON fr.company_id = s.company_id
-            WHERE CAST(fr.year AS INTEGER) = (
-                SELECT MAX(CAST(fr2.year AS INTEGER)) FROM financial_ratios fr2
-                WHERE fr2.company_id = fr.company_id
-            )
-            ORDER BY fr.company_id, fr.year DESC
+            ORDER BY fr.company_id, CAST(fr.year AS INTEGER) DESC
         """
-        df = pd.read_sql_query(query, conn)
+        raw_df = pd.read_sql_query(query, conn)
+        if raw_df.empty:
+            return raw_df
+
+        resolved: list[dict[str, Any]] = []
+        for cid, grp in raw_df.groupby("company_id", sort=False):
+            rec: dict[str, Any] = {
+                "company_id": cid,
+                "year": int(grp["year"].iloc[0]),
+                "broad_sector": grp["broad_sector"].iloc[0],
+            }
+            for col in fr_metric_cols:
+                val = None
+                for cand in grp[col].tolist():
+                    if pd.notna(cand):
+                        val = float(cand)
+                        break
+                rec[col] = val
+            resolved.append(rec)
+
+        df = pd.DataFrame(resolved)
         df["year"] = df["year"].astype("int64")
         return df
 
@@ -169,27 +188,32 @@ class ScreenerEngine:
         return df
 
     def _load_profitandloss_data(self) -> pd.DataFrame:
-        """Load P&L data for latest year per company."""
+        """Load latest non-null P&L metrics per company."""
         conn = self._get_connection()
-        query = """
-            SELECT
-                company_id,
-                year,
-                sales,
-                net_profit,
-                eps,
-                operating_profit,
-                opm_percentage
+        pl_cols = ["sales", "net_profit", "eps", "operating_profit", "opm_percentage"]
+        query = f"""
+            SELECT company_id, year, {', '.join(pl_cols)}
             FROM profitandloss
             WHERE period_type = 'ANNUAL'
-            AND year = (
-                SELECT MAX(year) FROM profitandloss pl2
-                WHERE pl2.company_id = profitandloss.company_id
-                AND pl2.period_type = 'ANNUAL'
-            )
             ORDER BY company_id, year DESC
         """
-        df = pd.read_sql_query(query, conn)
+        raw_df = pd.read_sql_query(query, conn)
+        if raw_df.empty:
+            return raw_df
+
+        resolved: list[dict[str, Any]] = []
+        for cid, grp in raw_df.groupby("company_id", sort=False):
+            rec: dict[str, Any] = {"company_id": cid, "year": int(grp["year"].iloc[0])}
+            for col in pl_cols:
+                val = None
+                for cand in grp[col].tolist():
+                    if pd.notna(cand):
+                        val = float(cand)
+                        break
+                rec[col] = val
+            resolved.append(rec)
+
+        df = pd.DataFrame(resolved)
         df["year"] = df["year"].astype("int64")
         return df
 
@@ -319,6 +343,11 @@ class ScreenerEngine:
 
         preset = self.presets[preset_name]
         return preset.get("filters", {})
+
+    def run_preset(self, preset_name: str) -> pd.DataFrame:
+        """Execute screening using a named preset from screener_config.yaml."""
+        filters = self.get_preset_filters(preset_name)
+        return self.screen(ScreenerRequest(filters=filters, preset_name=preset_name))
 
     def list_presets(self) -> list[tuple[str, str]]:
         """List all available preset filters."""
