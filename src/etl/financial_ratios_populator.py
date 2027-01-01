@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -32,8 +33,8 @@ from src.analytics.ratios import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "nifty100.db"
-OUTPUT_DIR = ROOT / "output"
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else ROOT / "nifty100.db"
+OUTPUT_DIR = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
 EDGE_CASE_LOG_PATH = OUTPUT_DIR / "ratio_edge_cases.log"
 
 
@@ -245,7 +246,7 @@ def populate_financial_ratios(db_path: Path = DB_PATH) -> Path:
             if roce_stated is not None and roce_computed is not None:
                 diff_abs = abs(float(roce_computed) - float(roce_stated))
                 if diff_abs > 5.0:
-                    EDGE_CASE_LOG_PATH.parent.mkdir(exist_ok=True)
+                    EDGE_CASE_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
                     with EDGE_CASE_LOG_PATH.open("a", encoding="utf-8") as f:
                         f.write(
                             f"{cid},{year},{roce_stated:.6f},{roce_computed:.6f},{diff_abs:.6f}\n"

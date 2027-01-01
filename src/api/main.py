@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import os
 import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -725,7 +726,7 @@ async def api_reports(ticker: str) -> dict[str, Any]:
             ).fetchall()
             if (url := normalize_report_url(r["annual_report_url"])) is not None
         ]
-    output_dir = ROOT / "output"
+    output_dir = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
     artifacts = []
     if output_dir.exists():
         for f in sorted(output_dir.iterdir()):

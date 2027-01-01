@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import sqlite3
 from pathlib import Path
 
@@ -29,8 +30,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "supporting"
-DB_PATH = ROOT / "nifty100.db"
-OUTPUT_DIR = ROOT / "output"
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else ROOT / "nifty100.db"
+OUTPUT_DIR = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
 
 logger = logging.getLogger(__name__)
 
@@ -340,7 +341,7 @@ def export_peer_percentile_rankings(
 
     Returns the path to the written CSV file.
     """
-    out_dir.mkdir(exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "peer_percentile_rankings.csv"
 
     print("Loading peer groups...")

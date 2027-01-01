@@ -31,13 +31,20 @@ def ensure_db_ready(db_path: Path = DB_PATH) -> Path:
     if bundled.exists() and bundled != db_path:
         shutil.copy2(bundled, db_path)
         return db_path
-    from src.etl import loader
-    from src.etl.financial_ratios_populator import populate_financial_ratios
+    from src.analytics.peer import export_peer_percentile_rankings
+    from src.etl import financial_ratios_populator, loader
+
+    writable_out = db_path.parent / "output"
+    writable_out.mkdir(parents=True, exist_ok=True)
 
     loader.DB_PATH = db_path
-    loader.OUTPUT_DIR = Path("/tmp/output") if os.environ.get("VERCEL") else ROOT / "output"
+    loader.OUTPUT_DIR = writable_out
+    financial_ratios_populator.OUTPUT_DIR = writable_out
+    financial_ratios_populator.EDGE_CASE_LOG_PATH = writable_out / "ratio_edge_cases.log"
+
     loader.run_full_load()
-    populate_financial_ratios(db_path)
+    financial_ratios_populator.populate_financial_ratios(db_path)
+    export_peer_percentile_rankings(db_path=db_path, out_dir=writable_out)
     return db_path
 
 # NSE Trading Hours (IST)

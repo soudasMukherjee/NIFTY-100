@@ -8,6 +8,7 @@ and returns ranked results with composite_quality_score.
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 # Project root
 ROOT = Path(__file__).resolve().parents[2]
-DB_PATH = ROOT / "nifty100.db"
+DB_PATH = Path("/tmp/nifty100.db") if os.environ.get("VERCEL") else ROOT / "nifty100.db"
 CONFIG_PATH = ROOT / "src" / "screener" / "screener_config.yaml"
 
 

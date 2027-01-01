@@ -431,7 +431,7 @@ def load_peer_groups(conn, valid_company_ids: set[str]) -> LoadResult:
 # Orchestration
 # ------------------------------------------------------------------
 def run_full_load() -> list[LoadResult]:
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if DB_PATH.exists():
         DB_PATH.unlink()
 
